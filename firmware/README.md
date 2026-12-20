@@ -22,11 +22,11 @@ Works over SSH: build, flash and the serial monitor need no display on the Mac.
 
 ### Status
 
-[main/main.c](main/main.c) mounts the microSD card, loads the settings ([main/settings.c](main/settings.c)), applies the brightness and time zone, joins Wi-Fi ([main/wifi.c](main/wifi.c)), sets the clock ([main/clock.c](main/clock.c)) and shows Accueil ([main/ui_home.c](main/ui_home.c)) with the data from the API ([main/api.c](main/api.c)). Saving settings is not written yet (it comes with the Paramètres screen).
+[main/main.c](main/main.c) mounts the microSD card, loads the settings ([main/settings.c](main/settings.c)), applies the brightness and time zone, joins Wi-Fi ([main/wifi.c](main/wifi.c)), sets the clock ([main/clock.c](main/clock.c)) and shows Accueil ([main/ui_home.c](main/ui_home.c)) with the data from the API ([main/api.c](main/api.c)). Paramètres ([main/ui_settings.c](main/ui_settings.c)) changes the settings, saves them to the card and applies them without a restart.
 
 The board support package logs "Long filenames on SD card are disabled" at every boot: it tests a setting ESP-IDF 5.5 no longer has. Long names are on (`CONFIG_FATFS_LFN_HEAP` in sdkconfig.defaults).
 
-Next steps, in order: Horaire, Détails, Historique and Paramètres (their buttons on Accueil are drawn but do nothing yet).
+Next steps, in order: Horaire, Détails and Historique (their buttons on Accueil are drawn but do nothing yet).
 
 ### Wi-Fi
 
@@ -34,7 +34,8 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 
 - Versions and pins match M5Stack's own Tab5 firmware ([M5Tab5-UserDemo](https://github.com/m5stack/M5Tab5-UserDemo)): `esp_hosted` 2.12.12, `esp_wifi_remote` 1.6.4; SDIO slot 1, CLK 12, CMD 13, D0–D3 11/10/9/8, C6 reset on GPIO 15 (sdkconfig.defaults). The component defaults are for Espressif's P4 dev board and do not work on the Tab5.
 - The C6 is powered through the IO expander (`bsp_feature_enable(BSP_FEATURE_WIFI, true)`); esp_hosted resets it on `esp_wifi_init()`.
-- Credentials come from `settings.json`; the Wi-Fi stack is set to RAM storage, so they are not copied into NVS.
+- Credentials come from `settings.json` (or Paramètres, which saves them there); the Wi-Fi stack is set to RAM storage, so they are not copied into NVS.
+- The stack starts even with no `wifi.ssid`, so Paramètres can scan and join a network without a restart.
 - After a disconnect it retries after 1 s, 2 s, 4 s … up to 60 s, forever. The screen shows: connecting, connected (with the IP), wrong password, network not found, or a C6 error (no retry: restart needed).
 - The C6 on this Tab5 runs its factory firmware, which reports version 0.0.0: esp_hosted logs "Version mismatch … Upgrade co-proc". Wi-Fi works anyway. If RPC timeouts show up, update the C6 with the esp_hosted 2.12.12 image in M5Tab5-UserDemo (`platforms/tab5/wifi_c6_fw`, see M5Stack's "Tab5 Internal Wi-Fi Module Restore Factory Firmware" guide).
 
@@ -52,8 +53,20 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 - A checkbox changes on screen at once and goes into the queue (see Offline). The API task sends the queue before each fetch, so a fetch never brings back the old value; pending changes are also laid over any fetched or cached day.
 - ‹ › fetch `/dashboard?date=`; › is disabled on today. A past day left alone for 5 minutes goes back to today. Just after midnight (once the clock is set) today is fetched again.
 - The banner shows one cause, in this order: a settings problem (no card, no or bad `settings.json`, no `api.url`), the Wi-Fi state, then « Serveur injoignable »; then how old the data is, and whether changes are waiting.
-- LVGL's own pool is 64 KB of internal RAM. Styles set on one object (`lv_obj_set_style_*`) each take pool memory, so the repeated parts (cards, rows, checkboxes) use shared `lv_style_t`s, as DESIGN.md asks. A full pool fails silently: a large glyph that can't get its buffer is drawn only in part (the weather icon once showed its top third). The boot log prints the pool use after Accueil is built: 67% used today.
-- Not done: Horaire (header area), Détails (category names), Historique and Paramètres buttons; the 1–6 button bar (the 6-key keyboard is not decided).
+- LVGL's own memory pool is 512 KB in PSRAM ([config/lv_attr.h](config/lv_attr.h), included from LVGL's headers through `CONFIG_LV_ATTRIBUTE_CUSTOM_INCLUDE`). It was 64 KB of internal RAM, which Accueil alone filled: a full pool fails silently, and a large glyph that can't get its buffer is drawn only in part (the weather icon once showed its top third). The repeated parts still use shared `lv_style_t`s, as DESIGN.md asks. The boot log prints the pool use after Accueil is built: 8% today.
+- Not done: Horaire (header area), Détails (category names) and Historique buttons; the 1–6 button bar (the 6-key keyboard is not decided).
+
+### Paramètres
+
+- Layout from the mockup: header (Retour, title, « Les modifications sont enregistrées automatiquement »), then 3 columns: Wi-Fi and Serveur API · Affichage and Audio · Entrées, Date et heure, firmware version and Redémarrer.
+- Every change is saved at once ([main/settings.c](main/settings.c) `settings_save`, the tmp/bak/rename rule below) and applied without a restart, through `app_settings_changed()` in [main/main.c](main/main.c). Without a card, changes apply until the next restart and the header says so.
+- Text fields (network name, password, server URL) open a full-screen editor with LVGL's keyboard. A server address without `http://` gets it, and a new address is tested at once.
+- Wi-Fi: « Rechercher » scans (a few seconds; it can fail while the C6 is busy connecting), choosing a network asks its password, « Autre réseau… » takes a hidden network's name.
+- Applied at once: Wi-Fi network, server URL and refresh rate, brightness (live while dragging, saved on release), dim and screen-off times, time zone and 24 h clock.
+- Stored only, nothing uses them yet: theme (no dark styles), volume and tap sound (audio is not set up), button bar (not built). « Clavier 6 touches » always shows « Non connecté ».
+- The mockup's battery level is left out: the BSP has no battery reading.
+- « Redémarrer » needs a second tap within 4 s.
+- Screen power ([main/power.c](main/power.c)): after `display.dim_after_minutes` without a touch the backlight drops to 5 %, after `display.sleep_after_minutes` it turns off. While it is off, a transparent layer catches the first touch, which only wakes the screen.
 
 ### Dashboard fetch
 

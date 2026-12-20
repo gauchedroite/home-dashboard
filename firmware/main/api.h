@@ -19,12 +19,21 @@ typedef enum {
 typedef void (*api_update_cb_t)(void);
 
 // Loads the cached response from the card (if card_mounted) and starts the API task.
-// base_url: api.url from settings.json, no trailing slash ("" = never fetch).
+// base_url: api.url from settings.json, no trailing slash ("" = none until api_set_server).
 // Call intake_init() first.
 void api_start(const char *base_url, int refresh_minutes, bool card_mounted, api_update_cb_t cb);
 
 // Wakes the API task now: send pending changes, then fetch.
 void api_refresh_now(void);
+
+// Another server ("" = none: stop fetching), or another refresh rate. Fetch at once.
+// Any task.
+void api_set_server(const char *base_url);
+void api_set_refresh(int minutes);
+
+// "Tester la connexion": GET <base_url>/dashboard once, outside the API task. Blocks up
+// to 10 s. Returns the HTTP status (-1: no answer) and sets *ms to the time taken.
+int api_test(const char *base_url, int *ms);
 
 // Shows another day: date is YYYY-MM-DD, or NULL for today (the server's today).
 void api_show_date(const char *date);

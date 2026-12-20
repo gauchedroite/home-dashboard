@@ -1,34 +1,45 @@
 // home-dashboard firmware: loads settings.json from the microSD card, joins Wi-Fi, sets
 // the clock, and shows Accueil with the meals of the day from the API (firmware/README.md).
+// Paramètres changes come back here (app.h) to be saved and applied.
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 #include "api.h"
+#include "app.h"
 #include "bsp/esp-bsp.h"
 #include "clock.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "intake.h"
 #include "lvgl.h"
+#include "power.h"
 #include "settings.h"
 #include "ui_home.h"
+#include "ui_settings.h"
 #include "wifi.h"
 
 static const char *TAG = "home-dashboard";
 
-static const char *s_settings_problem; // NULL when settings.json was read
+static bool s_card;                    // microSD card mounted
+static const char *s_settings_problem; // NULL when settings.json was read (or saved since)
 static const char *s_wifi_problem;     // NULL when connected
 
 // The banner names one cause: settings first, since nothing else can work without them.
 static void update_problem(void)
 {
-    ui_home_set_problem(s_settings_problem ? s_settings_problem : s_wifi_problem);
+    const char *p = s_settings_problem;
+    if (!p && !g_settings.api.url[0]) p = "Adresse du serveur non configurée (Paramètres)";
+    ui_home_set_problem(p ? p : s_wifi_problem);
 }
 
 static void on_wifi_state(wifi_state_t state, const char *ip)
 {
+    ui_settings_set_wifi(state, ip);
     switch (state) {
-    case WIFI_STATE_NOT_CONFIGURED: s_wifi_problem = "Wi-Fi non configuré dans settings.json"; break;
+    case WIFI_STATE_NOT_CONFIGURED: s_wifi_problem = "Wi-Fi non configuré (Paramètres)"; break;
     case WIFI_STATE_CONNECTING: s_wifi_problem = "Wi-Fi : connexion en cours"; break;
     case WIFI_STATE_WRONG_PASSWORD: s_wifi_problem = "Wi-Fi : mot de passe refusé"; break;
     case WIFI_STATE_NO_NETWORK: s_wifi_problem = "Wi-Fi : réseau introuvable"; break;
@@ -41,6 +52,39 @@ static void on_wifi_state(wifi_state_t state, const char *ip)
     update_problem();
 }
 
+// wifi_set_network() talks to the C6 (tens of ms or more): not from the LVGL task.
+static void set_network_task(void *arg)
+{
+    settings_t *copy = arg;
+    wifi_set_network(copy->wifi.ssid, copy->wifi.password);
+    free(copy);
+    vTaskDelete(NULL);
+}
+
+bool app_settings_changed(unsigned changes)
+{
+    bool saved = s_card && settings_save(BSP_SD_MOUNT_POINT, &g_settings);
+    if (saved) s_settings_problem = NULL; // settings.json now exists and is valid
+
+    if (changes & CHANGED_WIFI) {
+        settings_t *copy = malloc(sizeof(*copy));
+        if (copy) {
+            *copy = g_settings;
+            if (xTaskCreate(set_network_task, "wifi_set", 4096, copy, 3, NULL) != pdPASS) free(copy);
+        }
+    }
+    if (changes & CHANGED_SERVER) api_set_server(g_settings.api.url);
+    if (changes & CHANGED_REFRESH) api_set_refresh(g_settings.api.refresh_minutes);
+    if (changes & CHANGED_DISPLAY) power_apply();
+    if (changes & CHANGED_TIME) {
+        setenv("TZ", g_settings.time.timezone, 1);
+        tzset();
+        ui_home_refresh(); // dates and shift hours
+    }
+    update_problem();
+    return saved;
+}
+
 void app_main(void)
 {
     // esp_hosted's SDIO buffers take most internal RAM before app_main: keep an eye on it.
@@ -49,7 +93,7 @@ void app_main(void)
 
     // settings.json lives at the root of the microSD card (see firmware/README.md).
     // Never block on it: without a card or a valid file, run on defaults.
-    bool card = bsp_sdcard_mount() == ESP_OK;
+    bool card = s_card = bsp_sdcard_mount() == ESP_OK;
     if (!card) ESP_LOGW(TAG, "microSD card not mounted");
     settings_status_t status = settings_load(card, BSP_SD_MOUNT_POINT, &g_settings);
     switch (status) {
@@ -58,9 +102,6 @@ void app_main(void)
     case SETTINGS_NO_CARD: s_settings_problem = "Carte microSD absente"; break;
     case SETTINGS_MISSING: s_settings_problem = "settings.json absent de la carte"; break;
     case SETTINGS_INVALID: s_settings_problem = "settings.json invalide"; break;
-    }
-    if (!s_settings_problem && !g_settings.api.url[0]) {
-        s_settings_problem = "Adresse du serveur absente de settings.json";
     }
     ESP_LOGI(TAG, "wifi.ssid=\"%s\" api.url=\"%s\" brightness=%d tz=\"%s\"",
              g_settings.wifi.ssid, g_settings.api.url, g_settings.display.brightness,
@@ -85,10 +126,10 @@ void app_main(void)
         },
     };
     lv_display_t *disp = bsp_display_start_with_config(&cfg);
-    bsp_display_brightness_set(g_settings.display.brightness);
 
     bsp_display_lock(0);
     bsp_display_rotate(disp, LV_DISPLAY_ROTATION_90);
+    power_start(); // brightness, then dim and off when idle
     ui_home_create(lv_screen_active());
     bsp_display_unlock();
     update_problem();

@@ -26,8 +26,9 @@ static const char *TAG = "api";
 #define CACHE_FILE CACHE_DIR "/dashboard.json"
 #define CACHE_TMP CACHE_DIR "/dashboard.tmp"
 
-static char s_base[128];
-static uint32_t s_refresh_ms;
+static char s_base[128];          // the API task's copy, taken at the start of each pass
+static char s_base_next[128];     // set by api_set_server(); guarded by s_lock
+static volatile uint32_t s_refresh_ms;
 static bool s_card;
 static api_update_cb_t s_cb;
 static TaskHandle_t s_task;
@@ -222,6 +223,14 @@ static void api_task(void *arg)
     for (;;) {
         ulTaskNotifyTake(pdTRUE, wait);
 
+        xSemaphoreTake(s_lock, portMAX_DELAY);
+        strcpy(s_base, s_base_next);
+        xSemaphoreGive(s_lock);
+        if (!s_base[0]) { // no server set: wait for api_set_server()
+            wait = portMAX_DELAY;
+            continue;
+        }
+
         // Changes first: the fetch that follows then already includes them.
         bool sent = send_pending();
         bool fetched = sent && fetch_dashboard();
@@ -249,12 +258,35 @@ void api_start(const char *base_url, int refresh_minutes, bool card_mounted, api
     }
     if (s_card) load_cache();
 
-    if (!base_url[0]) {
-        ESP_LOGW(TAG, "no api.url in settings.json: the dashboard is never fetched");
-        return;
-    }
-    snprintf(s_base, sizeof(s_base), "%s", base_url);
+    if (!base_url[0]) ESP_LOGW(TAG, "no api.url in settings.json: nothing fetched until one is set");
+    snprintf(s_base_next, sizeof(s_base_next), "%s", base_url);
     xTaskCreate(api_task, "api", 6144, NULL, 4, &s_task);
+}
+
+void api_set_server(const char *base_url)
+{
+    if (!s_lock) return;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    snprintf(s_base_next, sizeof(s_base_next), "%s", base_url);
+    xSemaphoreGive(s_lock);
+    api_refresh_now();
+}
+
+void api_set_refresh(int minutes)
+{
+    s_refresh_ms = (uint32_t)minutes * 60 * 1000;
+    api_refresh_now(); // the task's next wait uses the new rate
+}
+
+int api_test(const char *base_url, int *ms)
+{
+    char url[192];
+    snprintf(url, sizeof(url), "%s/dashboard", base_url);
+    int64_t t0 = esp_timer_get_time();
+    int len = 0;
+    int status = request(HTTP_METHOD_GET, url, NULL, false, &len); // body not read: s_body is the task's
+    *ms = (int)((esp_timer_get_time() - t0) / 1000);
+    return status;
 }
 
 void api_refresh_now(void)

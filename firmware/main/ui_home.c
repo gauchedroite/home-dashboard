@@ -13,24 +13,8 @@
 #include "fr_format.h"
 #include "intake.h"
 #include "settings.h"
-
-// Colours from DESIGN.md.
-#define C_GROUND 0xF3F1EC
-#define C_CARD_BORDER 0xE2DED5
-#define C_DIVIDER 0xEEEBE4
-#define C_TEXT 0x1C1F23
-#define C_MUTED 0x5B616B
-#define C_CHEVRON 0x8A9099
-#define C_HEADER 0x1C1F23
-#define C_HEADER_TEXT2 0xC9CDD3
-#define C_HEADER_BTN 0x2A2E34
-#define C_HEADER_BTN_BORDER 0x3A3F46
-#define C_ACCENT 0x0E6E63
-#define C_BANNER_BG 0xFEF3C7
-#define C_BANNER_TEXT 0x78350F
-#define C_BANNER_BORDER 0xF5D58A
-#define C_PAST_CHIP 0xF59E0B
-#define C_CHECK_BORDER 0xB8B2A6
+#include "ui_common.h"
+#include "ui_settings.h"
 
 #define IDLE_BACK_TO_TODAY_MS (5 * 60 * 1000) // a past day left on screen goes back to today
 
@@ -54,39 +38,6 @@ static char s_problem[96];  // guarded by the display lock
 static char s_refreshed_for[11]; // midnight check: day for which a refresh was asked
 
 // ---------------------------------------------------------------- small helpers
-
-// A bare container: no theme styles, not clickable, not scrollable.
-static lv_obj_t *box(lv_obj_t *parent)
-{
-    lv_obj_t *o = lv_obj_create(parent);
-    lv_obj_remove_style_all(o);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_size(o, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-    return o;
-}
-
-static void flex(lv_obj_t *o, lv_flex_flow_t flow, int gap, lv_flex_align_t cross)
-{
-    lv_obj_set_flex_flow(o, flow);
-    lv_obj_set_flex_align(o, LV_FLEX_ALIGN_START, cross, cross);
-    lv_obj_set_style_pad_column(o, gap, 0);
-    lv_obj_set_style_pad_row(o, gap, 0);
-}
-
-static lv_obj_t *label(lv_obj_t *parent, const lv_font_t *font, uint32_t color)
-{
-    lv_obj_t *l = lv_label_create(parent);
-    lv_label_set_text(l, "");
-    lv_obj_set_style_text_font(l, font, 0);
-    lv_obj_set_style_text_color(l, lv_color_hex(color), 0);
-    return l;
-}
-
-static void show(lv_obj_t *o, bool visible)
-{
-    if (visible) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
-    else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
-}
 
 static bool parse_date(const char *date, struct tm *t)
 {
@@ -147,6 +98,11 @@ static const char *weather_glyph(dash_icon_t icon)
 }
 
 // ---------------------------------------------------------------- events
+
+static void on_settings(lv_event_t *e)
+{
+    ui_settings_open();
+}
 
 static void on_prev(lv_event_t *e)
 {
@@ -224,7 +180,7 @@ static lv_obj_t *nav_button(lv_obj_t *parent, const char *icon, lv_event_cb_t cb
     lv_obj_set_style_border_width(b, 2, 0);
     lv_obj_set_style_border_color(b, lv_color_hex(C_HEADER_BTN_BORDER), 0);
     lv_obj_set_style_opa(b, LV_OPA_40, LV_STATE_DISABLED);
-    lv_obj_t *l = label(b, &font_icons_28, 0xFFFFFF);
+    lv_obj_t *l = ui_label(b, &font_icons_28, 0xFFFFFF);
     lv_label_set_text(l, icon);
     lv_obj_center(l);
     if (cb) lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, NULL);
@@ -233,88 +189,88 @@ static lv_obj_t *nav_button(lv_obj_t *parent, const char *icon, lv_event_cb_t cb
 
 static void build_header(lv_obj_t *scr)
 {
-    lv_obj_t *h = box(scr);
+    lv_obj_t *h = ui_box(scr);
     lv_obj_set_size(h, LV_PCT(100), 96);
     lv_obj_set_style_bg_opa(h, LV_OPA_COVER, 0);
     lv_obj_set_style_bg_color(h, lv_color_hex(C_HEADER), 0);
     lv_obj_set_style_pad_hor(h, 24, 0);
-    flex(h, LV_FLEX_FLOW_ROW, 20, LV_FLEX_ALIGN_CENTER);
+    ui_flex(h, LV_FLEX_FLOW_ROW, 20, LV_FLEX_ALIGN_CENTER);
 
     // One area: date, shift and weather. It will open Horaire (not written yet).
-    lv_obj_t *area = box(h);
+    lv_obj_t *area = ui_box(h);
     lv_obj_set_height(area, LV_PCT(100));
     lv_obj_set_flex_grow(area, 1);
-    flex(area, LV_FLEX_FLOW_ROW, 24, LV_FLEX_ALIGN_CENTER);
+    ui_flex(area, LV_FLEX_FLOW_ROW, 24, LV_FLEX_ALIGN_CENTER);
 
-    lv_obj_t *left = box(area);
-    flex(left, LV_FLEX_FLOW_COLUMN, 8, LV_FLEX_ALIGN_START);
-    ui.date = label(left, &font_fr_bold_28, 0xFFFFFF);
+    lv_obj_t *left = ui_box(area);
+    ui_flex(left, LV_FLEX_FLOW_COLUMN, 8, LV_FLEX_ALIGN_START);
+    ui.date = ui_label(left, &font_fr_bold_28, 0xFFFFFF);
 
-    ui.shift_line = box(left);
-    flex(ui.shift_line, LV_FLEX_FLOW_ROW, 8, LV_FLEX_ALIGN_CENTER);
-    ui.shift_dot = box(ui.shift_line);
+    ui.shift_line = ui_box(left);
+    ui_flex(ui.shift_line, LV_FLEX_FLOW_ROW, 8, LV_FLEX_ALIGN_CENTER);
+    ui.shift_dot = ui_box(ui.shift_line);
     lv_obj_set_size(ui.shift_dot, 10, 10);
     lv_obj_set_style_radius(ui.shift_dot, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_opa(ui.shift_dot, LV_OPA_COVER, 0);
-    ui.shift_text = label(ui.shift_line, &font_fr_16, C_HEADER_TEXT2);
+    ui.shift_text = ui_label(ui.shift_line, &font_fr_16, C_HEADER_TEXT2);
 
-    ui.past_line = box(left);
-    flex(ui.past_line, LV_FLEX_FLOW_ROW, 8, LV_FLEX_ALIGN_CENTER);
-    lv_obj_t *chip = label(ui.past_line, &font_fr_14, C_TEXT);
+    ui.past_line = ui_box(left);
+    ui_flex(ui.past_line, LV_FLEX_FLOW_ROW, 8, LV_FLEX_ALIGN_CENTER);
+    lv_obj_t *chip = ui_label(ui.past_line, &font_fr_14, C_TEXT);
     lv_label_set_text(chip, "JOUR PASSÉ");
     lv_obj_set_style_bg_opa(chip, LV_OPA_COVER, 0);
     lv_obj_set_style_bg_color(chip, lv_color_hex(C_PAST_CHIP), 0);
     lv_obj_set_style_radius(chip, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_pad_hor(chip, 10, 0);
     lv_obj_set_style_pad_ver(chip, 3, 0);
-    lv_obj_t *hint = label(ui.past_line, &font_fr_16, C_HEADER_TEXT2);
+    lv_obj_t *hint = ui_label(ui.past_line, &font_fr_16, C_HEADER_TEXT2);
     lv_label_set_text(hint, "Touchez › pour revenir à aujourd’hui");
 
-    lv_obj_t *spacer = box(area);
+    lv_obj_t *spacer = ui_box(area);
     lv_obj_set_flex_grow(spacer, 1);
 
-    ui.weather = box(area);
-    flex(ui.weather, LV_FLEX_FLOW_ROW, 14, LV_FLEX_ALIGN_CENTER);
-    ui.w_icon = label(ui.weather, &font_weather_56, 0xFFFFFF);
-    ui.w_temp = label(ui.weather, &font_fr_44, 0xFFFFFF);
-    lv_obj_t *wcol = box(ui.weather);
-    flex(wcol, LV_FLEX_FLOW_COLUMN, 4, LV_FLEX_ALIGN_START);
-    ui.w_text = label(wcol, &font_fr_16, 0xFFFFFF);
+    ui.weather = ui_box(area);
+    ui_flex(ui.weather, LV_FLEX_FLOW_ROW, 14, LV_FLEX_ALIGN_CENTER);
+    ui.w_icon = ui_label(ui.weather, &font_weather_56, 0xFFFFFF);
+    ui.w_temp = ui_label(ui.weather, &font_fr_44, 0xFFFFFF);
+    lv_obj_t *wcol = ui_box(ui.weather);
+    ui_flex(wcol, LV_FLEX_FLOW_COLUMN, 4, LV_FLEX_ALIGN_START);
+    ui.w_text = ui_label(wcol, &font_fr_16, 0xFFFFFF);
     lv_label_set_long_mode(ui.w_text, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_set_style_max_width(ui.w_text, 200, 0);
-    ui.w_minmax = label(wcol, &font_fr_16, C_HEADER_TEXT2);
-    lv_obj_t *tiles = box(ui.weather);
-    flex(tiles, LV_FLEX_FLOW_ROW, 8, LV_FLEX_ALIGN_CENTER);
+    ui.w_minmax = ui_label(wcol, &font_fr_16, C_HEADER_TEXT2);
+    lv_obj_t *tiles = ui_box(ui.weather);
+    ui_flex(tiles, LV_FLEX_FLOW_ROW, 8, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_margin_left(tiles, 6, 0);
     for (int i = 0; i < 2; i++) {
-        lv_obj_t *t = ui.tiles[i] = box(tiles);
+        lv_obj_t *t = ui.tiles[i] = ui_box(tiles);
         lv_obj_set_width(t, 56);
         lv_obj_set_style_pad_ver(t, 6, 0);
         lv_obj_set_style_radius(t, 10, 0);
         lv_obj_set_style_bg_opa(t, LV_OPA_COVER, 0);
         lv_obj_set_style_bg_color(t, lv_color_hex(C_HEADER_BTN), 0);
-        flex(t, LV_FLEX_FLOW_COLUMN, 4, LV_FLEX_ALIGN_CENTER);
+        ui_flex(t, LV_FLEX_FLOW_COLUMN, 4, LV_FLEX_ALIGN_CENTER);
         lv_obj_set_flex_align(t, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        ui.tile_day[i] = label(t, &font_fr_14, C_HEADER_TEXT2);
-        ui.tile_temp[i] = label(t, &font_fr_18, 0xFFFFFF);
+        ui.tile_day[i] = ui_label(t, &font_fr_14, C_HEADER_TEXT2);
+        ui.tile_temp[i] = ui_label(t, &font_fr_18, 0xFFFFFF);
     }
 
-    lv_obj_t *divider = box(h);
+    lv_obj_t *divider = ui_box(h);
     lv_obj_set_size(divider, 2, 56);
     lv_obj_set_style_bg_opa(divider, LV_OPA_COVER, 0);
     lv_obj_set_style_bg_color(divider, lv_color_hex(C_HEADER_BTN_BORDER), 0);
 
-    lv_obj_t *buttons = box(h);
-    flex(buttons, LV_FLEX_FLOW_ROW, 12, LV_FLEX_ALIGN_CENTER);
+    lv_obj_t *buttons = ui_box(h);
+    ui_flex(buttons, LV_FLEX_FLOW_ROW, 12, LV_FLEX_ALIGN_CENTER);
     ui.btn_prev = nav_button(buttons, ICON_PREV, on_prev);
     ui.btn_next = nav_button(buttons, ICON_NEXT, on_next);
     nav_button(buttons, ICON_HISTORY, NULL);  // Historique: not written yet
-    nav_button(buttons, ICON_SETTINGS, NULL); // Paramètres: not written yet
+    nav_button(buttons, ICON_SETTINGS, on_settings);
 }
 
 static void build_banner(lv_obj_t *scr)
 {
-    lv_obj_t *b = ui.banner = box(scr);
+    lv_obj_t *b = ui.banner = ui_box(scr);
     lv_obj_set_size(b, LV_PCT(100), 44);
     lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
     lv_obj_set_style_bg_color(b, lv_color_hex(C_BANNER_BG), 0);
@@ -322,13 +278,13 @@ static void build_banner(lv_obj_t *scr)
     lv_obj_set_style_border_width(b, 2, 0);
     lv_obj_set_style_border_color(b, lv_color_hex(C_BANNER_BORDER), 0);
     lv_obj_set_style_pad_hor(b, 24, 0);
-    flex(b, LV_FLEX_FLOW_ROW, 12, LV_FLEX_ALIGN_CENTER);
-    lv_label_set_text(label(b, &font_fr_20, C_BANNER_TEXT), LV_SYMBOL_WARNING);
-    lv_label_set_text(label(b, &font_fr_16, C_BANNER_TEXT), "Hors ligne");
-    ui.banner_text = label(b, &font_fr_16, C_BANNER_TEXT);
+    ui_flex(b, LV_FLEX_FLOW_ROW, 12, LV_FLEX_ALIGN_CENTER);
+    lv_label_set_text(ui_label(b, &font_fr_20, C_BANNER_TEXT), LV_SYMBOL_WARNING);
+    lv_label_set_text(ui_label(b, &font_fr_16, C_BANNER_TEXT), "Hors ligne");
+    ui.banner_text = ui_label(b, &font_fr_16, C_BANNER_TEXT);
     lv_obj_set_flex_grow(ui.banner_text, 1);
     lv_label_set_long_mode(ui.banner_text, LV_LABEL_LONG_MODE_DOTS);
-    show(b, false);
+    ui_show(b, false);
 }
 
 // Shared styles for the repeated parts (DESIGN.md: one lv_style per token). Per-object
@@ -411,8 +367,8 @@ static void init_styles(void)
 
 static lv_obj_t *styled_box(lv_obj_t *parent, lv_style_t *style)
 {
-    lv_obj_t *o = box(parent);
-    // box() sets a local "size to content", and local styles beat shared ones: drop it
+    lv_obj_t *o = ui_box(parent);
+    // ui_box() sets a local "size to content", and local styles beat shared ones: drop it
     // so the shared style's width and height apply.
     lv_obj_remove_local_style_prop(o, LV_STYLE_WIDTH, 0);
     lv_obj_remove_local_style_prop(o, LV_STYLE_HEIGHT, 0);
@@ -440,14 +396,14 @@ static void build_meals(lv_obj_t *scr)
 {
     init_styles();
 
-    lv_obj_t *body = box(scr);
+    lv_obj_t *body = ui_box(scr);
     lv_obj_set_width(body, LV_PCT(100));
     lv_obj_set_flex_grow(body, 1);
     lv_obj_set_style_pad_hor(body, 24, 0);
     lv_obj_set_style_pad_ver(body, 20, 0);
-    flex(body, LV_FLEX_FLOW_ROW, 20, LV_FLEX_ALIGN_START);
+    ui_flex(body, LV_FLEX_FLOW_ROW, 20, LV_FLEX_ALIGN_START);
 
-    ui.waiting = label(body, &font_fr_24, C_MUTED);
+    ui.waiting = ui_label(body, &font_fr_24, C_MUTED);
     lv_label_set_text(ui.waiting, "En attente des données du serveur…");
 
     for (int m = 0; m < DASH_MAX_MEALS; m++) {
@@ -455,14 +411,14 @@ static void build_meals(lv_obj_t *scr)
         lv_obj_t *card = mu->card = styled_box(body, &st_card);
 
         lv_obj_t *head = styled_box(card, &st_card_head);
-        mu->square = box(head);
+        mu->square = ui_box(head);
         lv_obj_set_size(mu->square, 14, 14);
         lv_obj_set_style_radius(mu->square, 4, 0);
         lv_obj_set_style_bg_opa(mu->square, LV_OPA_COVER, 0);
-        mu->name = label(head, &font_fr_bold_24, C_TEXT);
+        mu->name = ui_label(head, &font_fr_bold_24, C_TEXT);
         lv_obj_set_flex_grow(mu->name, 1);
         lv_label_set_long_mode(mu->name, LV_LABEL_LONG_MODE_DOTS);
-        mu->count = label(head, &font_fr_18, C_MUTED);
+        mu->count = ui_label(head, &font_fr_18, C_MUTED);
 
         for (int k = 0; k < DASH_MAX_CATEGORIES; k++) {
             lv_obj_t *row = mu->rows[k] = styled_box(card, &st_row);
@@ -485,7 +441,7 @@ void ui_home_create(lv_obj_t *scr)
     lv_obj_set_style_bg_color(scr, lv_color_hex(C_GROUND), 0);
     lv_obj_set_style_text_color(scr, lv_color_hex(C_TEXT), 0);
     lv_obj_set_style_text_font(scr, &font_fr_20, 0); // inherited by every label
-    flex(scr, LV_FLEX_FLOW_COLUMN, 0, LV_FLEX_ALIGN_START);
+    ui_flex(scr, LV_FLEX_FLOW_COLUMN, 0, LV_FLEX_ALIGN_START);
 
     build_header(scr);
     build_banner(scr);
@@ -515,7 +471,7 @@ static void fill_header(void)
     }
 
     bool past = d->date[0] && !s_info.is_today;
-    show(ui.past_line, past);
+    ui_show(ui.past_line, past);
     char start[16], end[16];
     fr_hour(d->shift.start, start, sizeof(start));
     fr_hour(d->shift.end, end, sizeof(end));
@@ -541,15 +497,15 @@ static void fill_header(void)
         text[0] = '\0';
         break;
     }
-    show(ui.shift_line, !past && text[0]);
+    ui_show(ui.shift_line, !past && text[0]);
     lv_label_set_text(ui.shift_text, text);
     lv_obj_set_style_bg_color(ui.shift_dot, lv_color_hex(dot), 0);
 
-    show(ui.weather, d->has_weather);
+    ui_show(ui.weather, d->has_weather);
     if (d->has_weather) {
-        show(ui.w_icon, d->now.has_now);
-        show(ui.w_temp, d->now.has_now);
-        show(ui.w_text, d->now.has_now && d->now.text[0]);
+        ui_show(ui.w_icon, d->now.has_now);
+        ui_show(ui.w_temp, d->now.has_now);
+        ui_show(ui.w_text, d->now.has_now && d->now.text[0]);
         if (d->now.has_now) {
             lv_label_set_text(ui.w_icon, weather_glyph(d->now.icon));
             fr_temp(d->now.temp, text, sizeof(text));
@@ -569,12 +525,12 @@ static void fill_header(void)
             text[0] = '\0';
         }
         lv_label_set_text(ui.w_minmax, text);
-        show(ui.w_minmax, text[0]);
+        ui_show(ui.w_minmax, text[0]);
 
         static const char *const DAYS[] = {"DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"};
         for (int i = 0; i < 2; i++) {
             bool has = i < d->n_forecast && parse_date(d->forecast[i].date, &t);
-            show(ui.tiles[i], has);
+            ui_show(ui.tiles[i], has);
             if (!has) continue;
             lv_label_set_text(ui.tile_day[i], DAYS[t.tm_wday]);
             int temp = d->forecast[i].max != DASH_NONE ? d->forecast[i].max : d->forecast[i].min;
@@ -592,7 +548,7 @@ static void fill_header(void)
 static void fill_banner(void)
 {
     bool offline = s_info.status != API_ONLINE;
-    show(ui.banner, offline);
+    ui_show(ui.banner, offline);
     if (!offline) return;
 
     char text[240];
@@ -618,11 +574,11 @@ static void fill_meals(void)
 {
     const dashboard_t *d = &s_shown;
     bool has_data = s_info.status != API_NO_DATA;
-    show(ui.waiting, !has_data);
+    ui_show(ui.waiting, !has_data);
     for (int m = 0; m < DASH_MAX_MEALS; m++) {
         meal_ui_t *mu = &ui.meals[m];
         bool shown = has_data && m < d->n_meals;
-        show(mu->card, shown);
+        ui_show(mu->card, shown);
         if (!shown) continue;
         const dash_meal_t *meal = &d->meals[m];
         lv_obj_set_style_bg_color(mu->square, lv_color_hex(meal->color), 0);
@@ -630,7 +586,7 @@ static void fill_meals(void)
         update_count(m);
         for (int k = 0; k < DASH_MAX_CATEGORIES; k++) {
             bool row = k < meal->n_categories;
-            show(mu->rows[k], row);
+            ui_show(mu->rows[k], row);
             if (!row) continue;
             lv_label_set_text(mu->row_names[k], meal->categories[k].name);
             if (meal->categories[k].checked) lv_obj_add_state(mu->checks[k], LV_STATE_CHECKED);

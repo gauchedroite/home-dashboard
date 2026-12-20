@@ -1,6 +1,7 @@
 #include "settings.h"
 
 #include <dirent.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -191,4 +192,114 @@ settings_status_t settings_load(bool card_mounted, const char *dir, settings_t *
         return SETTINGS_MISSING;
     }
     return SETTINGS_INVALID;
+}
+
+// ------------------------------------------------------------------------ saving
+
+static cJSON *put(cJSON *obj, const char *key, cJSON *item)
+{
+    if (cJSON_GetObjectItemCaseSensitive(obj, key)) {
+        cJSON_ReplaceItemInObjectCaseSensitive(obj, key, item);
+    } else {
+        cJSON_AddItemToObject(obj, key, item);
+    }
+    return item;
+}
+
+// The section as an object, keeping its unknown fields; replaced if it was not an object.
+static cJSON *put_section(cJSON *root, const char *key)
+{
+    cJSON *item = cJSON_GetObjectItemCaseSensitive(root, key);
+    if (cJSON_IsObject(item)) return item;
+    return put(root, key, cJSON_CreateObject());
+}
+
+static cJSON *read_root(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f) return NULL;
+    cJSON *root = NULL;
+    char *buf = malloc(MAX_FILE_SIZE);
+    size_t len = buf ? fread(buf, 1, MAX_FILE_SIZE, f) : 0;
+    fclose(f);
+    if (len > 0 && len < MAX_FILE_SIZE) root = cJSON_ParseWithLength(buf, len);
+    free(buf);
+    if (!cJSON_IsObject(root)) {
+        cJSON_Delete(root);
+        return NULL;
+    }
+    return root;
+}
+
+static const char *theme_name(settings_theme_t t)
+{
+    switch (t) {
+    case SETTINGS_THEME_DARK: return "dark";
+    case SETTINGS_THEME_AUTO: return "auto";
+    default: return "light";
+    }
+}
+
+bool settings_save(const char *dir, const settings_t *s)
+{
+    char path[256], tmp[256], bak[256];
+    snprintf(path, sizeof(path), "%s/settings.json", dir);
+    snprintf(tmp, sizeof(tmp), "%s/settings.tmp", dir);
+    snprintf(bak, sizeof(bak), "%s/settings.bak", dir);
+
+    // Start from the current file so fields we don't know survive; an invalid file is
+    // not lost either: it becomes settings.bak below.
+    cJSON *root = read_root(path);
+    if (!root) root = cJSON_CreateObject();
+    if (!root) return false;
+
+    put(root, "version", cJSON_CreateNumber(s->version));
+    cJSON *o = put_section(root, "wifi");
+    put(o, "ssid", cJSON_CreateString(s->wifi.ssid));
+    put(o, "password", cJSON_CreateString(s->wifi.password));
+    o = put_section(root, "api");
+    put(o, "url", cJSON_CreateString(s->api.url));
+    put(o, "refresh_minutes", cJSON_CreateNumber(s->api.refresh_minutes));
+    o = put_section(root, "display");
+    put(o, "brightness", cJSON_CreateNumber(s->display.brightness));
+    put(o, "theme", cJSON_CreateString(theme_name(s->display.theme)));
+    put(o, "dim_after_minutes", cJSON_CreateNumber(s->display.dim_after_minutes));
+    put(o, "sleep_after_minutes", cJSON_CreateNumber(s->display.sleep_after_minutes));
+    o = put_section(root, "audio");
+    put(o, "volume", cJSON_CreateNumber(s->audio.volume));
+    put(o, "tap_sound", cJSON_CreateBool(s->audio.tap_sound));
+    o = put_section(root, "input");
+    put(o, "show_button_bar", cJSON_CreateBool(s->input.show_button_bar));
+    o = put_section(root, "time");
+    put(o, "timezone", cJSON_CreateString(s->time.timezone));
+    put(o, "clock_24h", cJSON_CreateBool(s->time.clock_24h));
+
+    char *text = cJSON_Print(root);
+    cJSON_Delete(root);
+    if (!text) return false;
+
+    bool ok = false;
+    FILE *f = fopen(tmp, "wb");
+    if (f) {
+        size_t len = strlen(text);
+        ok = fwrite(text, 1, len, f) == len && fputc('\n', f) != EOF;
+        ok = fclose(f) == 0 && ok;
+    }
+    free(text);
+    if (!ok) {
+        ESP_LOGW(TAG, "%s: can't write (errno %d)", tmp, errno);
+        remove(tmp);
+        return false;
+    }
+    // FAT can't rename over an existing file: make room first.
+    remove(bak);
+    if (rename(path, bak) != 0 && errno != ENOENT) {
+        ESP_LOGW(TAG, "%s -> %s: errno %d", path, bak, errno);
+    }
+    if (rename(tmp, path) != 0) {
+        ESP_LOGW(TAG, "%s -> %s: errno %d", tmp, path, errno);
+        return false; // settings.bak holds the previous values; load() falls back to it
+    }
+    ESP_LOGI(TAG, "saved %s", path);
+    return true;
 }

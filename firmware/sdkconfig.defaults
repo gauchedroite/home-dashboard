@@ -25,6 +25,12 @@ CONFIG_FATFS_LFN_HEAP=y
 
 # Text uses the fr-CA fonts in components/fonts; LVGL's built-in ones are ASCII only.
 
+# LVGL's own memory pool: 512 KB in PSRAM (config/lv_attr.h) instead of 64 KB of internal
+# RAM. Accueil alone filled 64 KB; Paramètres and its keyboard need more.
+CONFIG_LV_MEM_SIZE=524288
+CONFIG_LV_ATTRIBUTE_USE_CUSTOM_INCLUDE=y
+CONFIG_LV_ATTRIBUTE_CUSTOM_INCLUDE="lv_attr.h"
+
 # Wi-Fi: the ESP32-C6 runs esp_hosted firmware and is reached over SDIO (slot 1, 4-bit).
 # P4 pins from M5Stack's Tab5 firmware (M5Tab5-UserDemo) and the Tab5 pin map; the
 # esp_hosted defaults are for Espressif's P4 dev board and do not work here.

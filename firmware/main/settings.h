@@ -52,5 +52,11 @@ typedef struct {
 // card_mounted false: skips the files and returns SETTINGS_NO_CARD.
 settings_status_t settings_load(bool card_mounted, const char *dir, settings_t *out);
 
-// The values in use for the whole run.
+// Writes s to <dir>/settings.json: settings.tmp first, the old file becomes settings.bak,
+// then settings.tmp is renamed. Fields this firmware does not know are kept.
+// Returns false when the card can't be written (nothing is lost: settings.json or
+// settings.bak is always whole).
+bool settings_save(const char *dir, const settings_t *s);
+
+// The values in use. Changed only from the LVGL task (Paramètres), with the display lock.
 extern settings_t g_settings;
