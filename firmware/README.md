@@ -56,7 +56,7 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 
 [components/fonts](components/fonts) holds the fr-CA fonts (sizes and characters: [DESIGN.md](DESIGN.md)). Every label uses them: the screen's default is `font_fr_20`, and LVGL's built-in fonts are only kept as LVGL's own fallback.
 
-- `source/`: Montserrat Medium and Bold from the [Montserrat project](https://github.com/JulietaUla/Montserrat), and the FontAwesome file LVGL builds its icons from (lvgl `release/v9.4`, `scripts/built_in_font`). All SIL Open Font License 1.1.
+- `source/`: Montserrat Medium and Bold from the [Montserrat project](https://github.com/JulietaUla/Montserrat), and the FontAwesome file LVGL builds its icons from (lvgl `release/v9.4`, `scripts/built_in_font`). All SIL Open Font License 1.1: see `Montserrat-OFL.txt` (full licence text) and `FontAwesome-LICENSE.txt`.
 - `src/`: the generated C files, committed: building the firmware does not need Node.
 - To add a size or a character: edit [components/fonts/generate.sh](components/fonts/generate.sh), run it (needs Node; it fetches `lv_font_conv` 1.5.3 with npx), add the declaration to `include/fonts.h`, and commit `src/`.
 - Together the 11 fonts take about 470 KB of flash.
