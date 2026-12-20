@@ -6,7 +6,7 @@ export function fmt(d: Date): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
-function parse(date: string): Date {
+export function parse(date: string): Date {
   const [y, m, d] = date.split('-').map(Number);
   return new Date(y, m - 1, d);
 }

@@ -49,7 +49,7 @@ for (const [mealId, ids] of Object.entries(meals)) ids.forEach((id, i) => upsert
 const t = today();
 const pattern = ['day', 'day', 'off', 'off', 'night', 'night', 'night', 'off', 'off', 'day', 'day', 'vacation', 'vacation', 'vacation'];
 const hours: Record<string, [string | null, string | null]> = {
-  day: ['07:00', '19:00'], night: ['19:00', '07:00'], vacation: [null, null], off: [null, null],
+  day: ['07:00', '15:00'], night: ['23:00', '07:00'], vacation: [null, null], off: [null, null],
 };
 const upsertShift = db.prepare('INSERT OR REPLACE INTO shifts (date, type, start_time, end_time) VALUES (?, ?, ?, ?)');
 pattern.forEach((type, i) => upsertShift.run(addDays(t, i - 5), type, ...hours[type]));

@@ -4,7 +4,8 @@ import type { DatabaseSync } from 'node:sqlite';
 import { addDays, isDate, isWeekend, range, today } from './dates.ts';
 import { currentWeather } from './weather.ts';
 
-export type Reply = { status: number; body?: unknown };
+/** `body` is sent as JSON, `html` as a page, `location` as a redirect. */
+export type Reply = { status: number; body?: unknown; html?: string; location?: string };
 
 class HttpError extends Error {
   status: number;

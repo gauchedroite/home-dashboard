@@ -16,7 +16,26 @@ npm run check    # type check
 
 Environment variables: `PORT` (default `8080`), `DB_PATH` (default `data/home-dashboard.db`), `EC_CITY` (Environment Canada city page id, default `qc-126` = Gatineau), `WEATHER_MINUTES` (how often the forecast is fetched, default `30`).
 
-Not written yet: the admin web page, and the launchd setup on the Mac mini.
+Not written yet: the launchd setup on the Mac mini.
+
+## Admin page
+
+Open `http://<mac-mini>:8080/admin` from the laptop. French, plain HTML forms, no login (home network only).
+
+- **Horaire:** 4 weeks at a time, starting on a Monday. Per day: the daughter's shift (Congé, Jour, Nuit, Vacances) with hours, and the grand-daughter's school day. Empty hours default to 07:00–15:00 for a day shift and 23:00–07:00 for a night shift. School « Auto » means school on weekdays and weekend on Saturday and Sunday, so only the exceptions need entering (pedagogical days, school holidays).
+- **Aliments:** the categories each meal offers, in display order (↑ ↓, Retirer, Ajouter), with a warning past 6. Each category has a name, the meals that offer it and its detail sections, written as text:
+
+  ```
+  ## Ce qui compte
+  - Pommes
+  - Poires
+
+  ## Portion suggérée
+  1 fruit moyen, ou ½ tasse de fruits coupés.
+  ```
+
+  `## ` starts a section; `- ` lines make a list; other lines make a paragraph. A section is a list or a paragraph, not both.
+- A category is never deleted, only deactivated: it leaves the tablet but stays in the history. It can be reactivated.
 
 ## Server
 
@@ -58,7 +77,7 @@ Not written yet: the admin web page, and the launchd setup on the Mac mini.
       { "date": "2026-12-21", "icon": "clear", "min": -8, "max": -3 }
     ]
   },
-  "shift": { "type": "night", "start": "19:00", "end": "07:00" },
+  "shift": { "type": "night", "start": "23:00", "end": "07:00" },
   "meals": [
     {
       "id": "dejeuner",
@@ -115,8 +134,8 @@ Details are a list of sections, so new kinds of information need no firmware cha
 ```json
 {
   "days": [
-    { "date": "2026-12-18", "shift": { "type": "night", "start": "19:00", "end": "07:00" }, "school": "pedagogical" },
-    { "date": "2026-12-19", "shift": { "type": "night", "start": "19:00", "end": "07:00" }, "school": "weekend" }
+    { "date": "2026-12-18", "shift": { "type": "night", "start": "23:00", "end": "07:00" }, "school": "pedagogical" },
+    { "date": "2026-12-19", "shift": { "type": "night", "start": "23:00", "end": "07:00" }, "school": "weekend" }
   ]
 }
 ```

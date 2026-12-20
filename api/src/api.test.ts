@@ -10,7 +10,7 @@ function setup() {
       ('fruits', 'Fruits', '[{"title":"Portion","text":"1 fruit"}]'),
       ('poisson', 'Poisson', '[]');
     INSERT INTO meal_categories VALUES ('dejeuner', 'fruits', 1), ('souper', 'poisson', 1);
-    INSERT INTO shifts VALUES ('2026-12-19', 'night', '19:00', '07:00');
+    INSERT INTO shifts VALUES ('2026-12-19', 'night', '23:00', '07:00');
     INSERT INTO school_days VALUES ('2026-12-18', 'pedagogical');
   `);
   const call = (method: string, path: string, body: unknown = null) => {
@@ -29,7 +29,7 @@ test('checking a box shows on dashboard, details and history', () => {
   assert.deepEqual(dash.meals.map((m: any) => m.id), ['dejeuner', 'diner', 'souper']);
   assert.deepEqual(dash.meals[0].categories, [{ id: 'fruits', name: 'Fruits', checked: true }]);
   assert.deepEqual(dash.meals[1].categories, []);
-  assert.deepEqual(dash.shift, { type: 'night', start: '19:00', end: '07:00' });
+  assert.deepEqual(dash.shift, { type: 'night', start: '23:00', end: '07:00' });
 
   const cat = call('GET', '/categories/fruits?date=2026-12-19').body;
   assert.deepEqual(cat.sections, [{ title: 'Portion', text: '1 fruit' }]);
