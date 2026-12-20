@@ -9,6 +9,7 @@
 #include <stdbool.h>
 #include <time.h>
 #include "dashboard.h"
+#include "category.h"
 #include "schedule.h"
 
 typedef enum {
@@ -32,6 +33,10 @@ void api_refresh_now(void);
 // Any task.
 void api_set_server(const char *base_url);
 void api_set_refresh(int minutes);
+
+// Détails: GET /categories/{id}?date=, outside the API task. Blocks up to 10 s. False
+// when there is no server, no answer, or not a valid response.
+bool api_fetch_category(const char *category_id, const char *date, category_t *out);
 
 // "Tester la connexion": GET <base_url>/dashboard once, outside the API task. Blocks up
 // to 10 s. Returns the HTTP status (-1: no answer) and sets *ms to the time taken.

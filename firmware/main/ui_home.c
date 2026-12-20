@@ -14,6 +14,7 @@
 #include "intake.h"
 #include "settings.h"
 #include "ui_common.h"
+#include "ui_details.h"
 #include "ui_schedule.h"
 #include "ui_settings.h"
 
@@ -62,6 +63,14 @@ static const char *weather_glyph(dash_icon_t icon)
 }
 
 // ---------------------------------------------------------------- events
+
+static void on_details(lv_event_t *e)
+{
+    int index = (int)(intptr_t)lv_event_get_user_data(e);
+    int m = index / DASH_MAX_CATEGORIES, k = index % DASH_MAX_CATEGORIES;
+    if (m >= s_shown.n_meals || k >= s_shown.meals[m].n_categories) return;
+    ui_details_open(s_shown.date, s_info.is_today, &s_shown.meals[m], &s_shown.meals[m].categories[k]);
+}
 
 static void on_schedule(lv_event_t *e)
 {
@@ -393,8 +402,12 @@ static void build_meals(lv_obj_t *scr)
 
         for (int k = 0; k < DASH_MAX_CATEGORIES; k++) {
             lv_obj_t *row = mu->rows[k] = styled_box(card, &st_row);
-            // Name and chevron: will open Détails (not written yet).
+            // Name and chevron: open Détails.
             lv_obj_t *name_area = styled_box(row, &st_name_area);
+            lv_obj_add_flag(name_area, LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_set_height(name_area, LV_PCT(100)); // the row's full 64 px
+            lv_obj_add_event_cb(name_area, on_details, LV_EVENT_CLICKED,
+                                (void *)(intptr_t)(m * DASH_MAX_CATEGORIES + k));
             mu->row_names[k] = lv_label_create(name_area);
             lv_obj_add_style(mu->row_names[k], &st_row_name, 0);
             lv_label_set_long_mode(mu->row_names[k], LV_LABEL_LONG_MODE_DOTS);

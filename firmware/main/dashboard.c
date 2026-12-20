@@ -8,12 +8,9 @@
 
 static const char *TAG = "dashboard";
 
-// Copies a string value, cutting on a UTF-8 character boundary if it does not fit.
-// Returns false when the value is missing or not a string (out is then "").
-static bool copy_text(const cJSON *obj, const char *key, char *out, size_t size)
+bool dash_copy_string(const cJSON *item, char *out, size_t size)
 {
     out[0] = '\0';
-    const cJSON *item = cJSON_GetObjectItemCaseSensitive(obj, key);
     if (!cJSON_IsString(item)) return false;
     size_t n = strlen(item->valuestring);
     if (n >= size) {
@@ -23,6 +20,11 @@ static bool copy_text(const cJSON *obj, const char *key, char *out, size_t size)
     memcpy(out, item->valuestring, n);
     out[n] = '\0';
     return true;
+}
+
+static bool copy_text(const cJSON *obj, const char *key, char *out, size_t size)
+{
+    return dash_copy_string(cJSON_GetObjectItemCaseSensitive(obj, key), out, size);
 }
 
 // An id must arrive whole: it is sent back in PUT /intake.

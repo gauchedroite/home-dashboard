@@ -87,3 +87,7 @@ bool dashboard_parse(const char *json, size_t len, dashboard_t *out);
 // "HH:MM" or "". NULL or a wrong type gives DASH_SHIFT_UNKNOWN.
 struct cJSON;
 dash_shift_t dash_read_shift(const struct cJSON *shift, char start[6], char end[6]);
+
+// Copies a JSON string, cut on a UTF-8 character boundary if it does not fit. False when
+// item is not a string (out is then "").
+bool dash_copy_string(const struct cJSON *item, char *out, size_t size);

@@ -3,6 +3,7 @@
 #include <ctype.h>
 #include <errno.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include "bsp/esp-bsp.h"
@@ -16,6 +17,7 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "fr_format.h"
+#include "category.h"
 #include "intake.h"
 
 static const char *TAG = "api";
@@ -60,9 +62,9 @@ static void notify_ui(void)
 }
 
 // One HTTP request. Returns the status code, or -1 when the server can't be reached.
-// With read_body, a 200 body is stored NUL-terminated in s_body and *len set.
-static int request(esp_http_client_method_t method, const char *url, const char *body,
-                   bool read_body, int *len)
+// With buf, a 200 body is stored there NUL-terminated (at most cap - 1 bytes) and *len set.
+static int request_into(esp_http_client_method_t method, const char *url, const char *body,
+                        char *buf, int cap, int *len)
 {
     esp_http_client_config_t cfg = {
         .url = url,
@@ -87,25 +89,32 @@ static int request(esp_http_client_method_t method, const char *url, const char 
     }
     esp_http_client_fetch_headers(client);
     status = esp_http_client_get_status_code(client);
-    if (!read_body || status != 200) goto done;
+    if (!buf || status != 200) goto done;
 
     int total = 0;
     for (;;) {
-        int n = esp_http_client_read(client, s_body + total, MAX_BODY - total);
-        if (n < 0 || total + n == MAX_BODY) {
-            ESP_LOGW(TAG, "%s: body unreadable or over %d bytes", url, MAX_BODY);
+        int n = esp_http_client_read(client, buf + total, cap - 1 - total);
+        if (n < 0 || total + n == cap - 1) {
+            ESP_LOGW(TAG, "%s: body unreadable or over %d bytes", url, cap - 2);
             status = -1;
             goto done;
         }
         if (n == 0) break;
         total += n;
     }
-    s_body[total] = '\0';
+    buf[total] = '\0';
     *len = total;
 
 done:
     esp_http_client_cleanup(client);
     return status;
+}
+
+// The API task's requests: bodies go to s_body.
+static int request(esp_http_client_method_t method, const char *url, const char *body,
+                   bool read_body, int *len)
+{
+    return request_into(method, url, body, read_body ? s_body : NULL, MAX_BODY + 1, len);
 }
 
 // Appends text to a URL, percent-encoding anything but letters, digits and "-_.~".
@@ -395,4 +404,30 @@ void api_get_schedule(schedule_t *out, api_status_t *status, char today[11])
     *status = s_sched_status;
     strcpy(today, s_today);
     xSemaphoreGive(s_lock);
+}
+
+bool api_fetch_category(const char *category_id, const char *date, category_t *out)
+{
+    char base[sizeof(s_base_next)];
+    if (!s_lock) return false;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    strcpy(base, s_base_next);
+    xSemaphoreGive(s_lock);
+    if (!base[0]) return false;
+
+    char url[256];
+    snprintf(url, sizeof(url), "%s/categories/", base);
+    append_encoded(url, sizeof(url), category_id);
+    strlcat(url, "?date=", sizeof(url));
+    append_encoded(url, sizeof(url), date);
+
+    const int cap = 32 * 1024; // a category is a few KB
+    char *buf = heap_caps_malloc(cap, MALLOC_CAP_SPIRAM);
+    if (!buf) return false;
+    int len = 0;
+    int status = request_into(HTTP_METHOD_GET, url, NULL, buf, cap, &len);
+    bool ok = status == 200 && category_parse(buf, len, out);
+    if (status > 0 && status != 200) ESP_LOGW(TAG, "%s: HTTP %d", url, status);
+    free(buf);
+    return ok;
 }
