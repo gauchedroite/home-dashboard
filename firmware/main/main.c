@@ -2,6 +2,7 @@
 // package, the display, LVGL and the microSD card work together.
 #include <stdbool.h>
 #include <sys/stat.h>
+#include <dirent.h>
 #include "bsp/esp-bsp.h"
 #include "esp_log.h"
 #include "lvgl.h"
@@ -12,9 +13,18 @@ void app_main(void)
 {
     // settings.json lives at the root of the microSD card (see firmware/README.md).
     bool has_settings = false;
-    if (bsp_sdcard_mount() == ESP_OK) {
+    bool has_card = bsp_sdcard_mount() == ESP_OK;
+    if (has_card) {
         struct stat st;
         has_settings = stat(BSP_SD_MOUNT_POINT "/settings.json", &st) == 0;
+        if (!has_settings) {
+            // Help find a misnamed file (e.g. settings.json.txt) or one in a folder.
+            DIR *dir = opendir(BSP_SD_MOUNT_POINT);
+            for (struct dirent *e; dir && (e = readdir(dir));) {
+                ESP_LOGI(TAG, "card root: %s", e->d_name);
+            }
+            if (dir) closedir(dir);
+        }
     } else {
         ESP_LOGW(TAG, "microSD card not mounted");
     }
@@ -48,7 +58,9 @@ void app_main(void)
     lv_obj_align(title, LV_ALIGN_CENTER, 0, -40);
 
     lv_obj_t *status = lv_label_create(scr);
-    lv_label_set_text(status, has_settings ? "settings.json: OK" : "settings.json: absent");
+    lv_label_set_text(status, !has_card      ? "Carte microSD absente"
+                              : has_settings ? "settings.json: OK"
+                                             : "settings.json: absent");
     lv_obj_set_style_text_font(status, &lv_font_montserrat_28, 0);
     lv_obj_set_style_text_color(status, lv_color_hex(has_settings ? 0x0E6E63 : 0xB45309), 0);
     lv_obj_align(status, LV_ALIGN_CENTER, 0, 40);
