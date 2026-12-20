@@ -2,7 +2,7 @@
 
 Mockups: [Suivi quotidien – écrans M5Tab5](https://claude.ai/artifact/2Yp7k4nHFmYavHxwjYQdDr) (private design canvas, opens with the owner's claude.ai account). This file holds what the firmware needs from it, so the repo is enough to build the screens.
 
-**Screen size:** the Tab5 is **1280×720** landscape. The mockups were drawn at 1200×768: keep their layout, spread across the extra 80 px of width and take the 48 px of height out of the header and the paddings. Sizes below are for 1280×720.
+**Screen size:** the Tab5 is **1280×720** landscape, like the mockups. Sizes below are for 1280×720.
 
 ## Style (one `lv_style` each)
 
