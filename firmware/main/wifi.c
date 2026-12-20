@@ -87,17 +87,17 @@ static void retry_task(void *arg)
         if (err_ != ESP_OK) {                                            \
             ESP_LOGE(TAG, "%s: %s", #x, esp_err_to_name(err_));          \
             set_state(WIFI_STATE_ERROR, NULL);                           \
-            return;                                                      \
+            return false;                                                \
         }                                                                \
     } while (0)
 
-void wifi_start(const char *ssid, const char *password, wifi_state_cb_t cb)
+bool wifi_start(const char *ssid, const char *password, wifi_state_cb_t cb)
 {
     s_cb = cb;
     if (!ssid[0]) {
         ESP_LOGI(TAG, "no SSID in settings.json: offline");
         set_state(WIFI_STATE_NOT_CONFIGURED, NULL);
-        return;
+        return false;
     }
     set_state(WIFI_STATE_CONNECTING, NULL);
 
@@ -135,4 +135,5 @@ void wifi_start(const char *ssid, const char *password, wifi_state_cb_t cb)
 
     xTaskCreate(retry_task, "wifi_retry", 3072, NULL, 3, NULL);
     CHECK(esp_wifi_start());
+    return true;
 }

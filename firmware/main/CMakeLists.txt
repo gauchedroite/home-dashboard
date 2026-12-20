@@ -1,1 +1,1 @@
-idf_component_register(SRCS "main.c" "settings.c" "wifi.c" INCLUDE_DIRS ".")
+idf_component_register(SRCS "main.c" "settings.c" "wifi.c" "clock.c" "fr_format.c" INCLUDE_DIRS ".")

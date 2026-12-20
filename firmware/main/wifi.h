@@ -2,6 +2,8 @@
 // Connects to the network from settings.json and keeps reconnecting on its own.
 #pragma once
 
+#include <stdbool.h>
+
 typedef enum {
     WIFI_STATE_NOT_CONFIGURED, // wifi.ssid empty: stay offline
     WIFI_STATE_CONNECTING,
@@ -17,4 +19,5 @@ typedef void (*wifi_state_cb_t)(wifi_state_t state, const char *ip);
 
 // Powers the C6 and starts connecting. Returns at once when ssid is empty. Otherwise
 // blocks until the C6 answers (a few seconds), then connects in the background.
-void wifi_start(const char *ssid, const char *password, wifi_state_cb_t cb);
+// Returns true when the network stack is up (connected or still trying).
+bool wifi_start(const char *ssid, const char *password, wifi_state_cb_t cb);

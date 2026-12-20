@@ -22,11 +22,11 @@ Works over SSH: build, flash and the serial monitor need no display on the Mac.
 
 ### Status
 
-[main/main.c](main/main.c) mounts the microSD card, loads the settings ([main/settings.c](main/settings.c)), applies the brightness and time zone, shows whether `settings.json` was read and the API URL, then joins Wi-Fi ([main/wifi.c](main/wifi.c)) and shows its state. Saving settings is not written yet (it comes with the Paramètres screen).
+[main/main.c](main/main.c) mounts the microSD card, loads the settings ([main/settings.c](main/settings.c)), applies the brightness and time zone, shows whether `settings.json` was read and the API URL, then joins Wi-Fi ([main/wifi.c](main/wifi.c)) and shows its state, and shows the time and date once SNTP has set the clock ([main/clock.c](main/clock.c)). Saving settings is not written yet (it comes with the Paramètres screen).
 
 The board support package logs "Long filenames on SD card are disabled" at every boot: it tests a setting ESP-IDF 5.5 no longer has. Long names are on (`CONFIG_FATFS_LFN_HEAP` in sdkconfig.defaults).
 
-Next steps, in order: SNTP clock, `/dashboard` fetch, the Accueil screen, fr-CA fonts with accents (`lv_font_conv`, see [DESIGN.md](DESIGN.md)).
+Next steps, in order: `/dashboard` fetch, the Accueil screen, fr-CA fonts with accents (`lv_font_conv`, see [DESIGN.md](DESIGN.md)).
 
 ### Wi-Fi
 
@@ -37,6 +37,13 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 - Credentials come from `settings.json`; the Wi-Fi stack is set to RAM storage, so they are not copied into NVS.
 - After a disconnect it retries after 1 s, 2 s, 4 s … up to 60 s, forever. The screen shows: connecting, connected (with the IP), wrong password, network not found, or a C6 error (no retry: restart needed).
 - The C6 on this Tab5 runs its factory firmware, which reports version 0.0.0: esp_hosted logs "Version mismatch … Upgrade co-proc". Wi-Fi works anyway. If RPC timeouts show up, update the C6 with the esp_hosted 2.12.12 image in M5Tab5-UserDemo (`platforms/tab5/wifi_c6_fw`, see M5Stack's "Tab5 Internal Wi-Fi Module Restore Factory Firmware" guide).
+
+### Clock
+
+- SNTP against `pool.ntp.org`, started each time Wi-Fi gets an address (lwIP waits a long time to retry a request sent before the network is up), then re-synced every hour. First sync: about 11 s after boot.
+- The time zone is `time.timezone` from settings.json, applied at boot. Until the first sync the screen shows « -- h -- ».
+- Text comes from [main/fr_format.c](main/fr_format.c): « 14 h 05 » (24 h) or « 2 h 05 p.m. » (12 h), « Samedi 19 décembre », « Lundi 1er décembre ». Month names with accents (février, août, décembre) need the generated fonts: the built-in ones drop the accented letters.
+- Not used yet: the Tab5's RX8130CE real-time clock (battery-backed). The BSP has no driver for it; reading it at boot would give the time before Wi-Fi is up, or without Wi-Fi.
 
 ## Settings (microSD)
 

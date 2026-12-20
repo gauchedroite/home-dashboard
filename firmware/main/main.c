@@ -1,11 +1,14 @@
 // home-dashboard firmware: so far proves the toolchain, the board support package, the
-// display, LVGL and the microSD card work together, loads settings.json and joins Wi-Fi.
+// display, LVGL and the microSD card work together, loads settings.json, joins Wi-Fi and
+// shows the network time.
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 #include "bsp/esp-bsp.h"
 #include "esp_log.h"
 #include "lvgl.h"
+#include "clock.h"
+#include "fr_format.h"
 #include "settings.h"
 #include "wifi.h"
 
@@ -25,6 +28,22 @@ static const char *status_text(settings_status_t status)
 }
 
 static lv_obj_t *s_wifi_label;
+static lv_obj_t *s_time_label;
+static lv_obj_t *s_date_label;
+
+// Runs every second in the LVGL task (no display lock needed there).
+static void on_clock_tick(lv_timer_t *timer)
+{
+    if (!clock_is_set()) return; // labels keep their placeholder until the first sync
+    time_t now = time(NULL);
+    struct tm t;
+    localtime_r(&now, &t);
+    char text[48];
+    fr_format_time(text, sizeof(text), &t, g_settings.time.clock_24h);
+    lv_label_set_text(s_time_label, text);
+    fr_format_date(text, sizeof(text), &t);
+    lv_label_set_text(s_date_label, text);
+}
 
 // Wording avoids accents: the built-in fonts can't draw them yet.
 static void on_wifi_state(wifi_state_t state, const char *ip)
@@ -92,6 +111,10 @@ void app_main(void)
     lv_obj_t *scr = lv_screen_active();
     lv_obj_set_style_bg_color(scr, lv_color_hex(0xF3F1EC), 0);
 
+    s_time_label = add_label(scr, "-- h --", &lv_font_montserrat_48, 0x1C1F23, -230);
+    s_date_label = add_label(scr, "Heure non synchronisee", &lv_font_montserrat_28, 0x5B6168, -180);
+    lv_timer_create(on_clock_tick, 1000, NULL);
+
     add_label(scr, "home-dashboard", &lv_font_montserrat_48, 0x1C1F23, -80);
     add_label(scr, status_text(status), &lv_font_montserrat_28,
               status == SETTINGS_OK ? 0x0E6E63 : 0xB45309, 0);
@@ -104,5 +127,7 @@ void app_main(void)
     bsp_display_unlock();
 
     // After the screen is up, so a slow or silent C6 never leaves it blank.
-    wifi_start(g_settings.wifi.ssid, g_settings.wifi.password, on_wifi_state);
+    if (wifi_start(g_settings.wifi.ssid, g_settings.wifi.password, on_wifi_state)) {
+        clock_start();
+    }
 }
