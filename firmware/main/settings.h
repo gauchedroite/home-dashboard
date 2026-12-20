@@ -43,7 +43,6 @@ typedef struct {
     } input;
     struct {
         char timezone[64]; // POSIX TZ string
-        bool clock_24h;
     } time;
 } settings_t;
 

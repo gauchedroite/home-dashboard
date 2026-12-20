@@ -43,12 +43,13 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 
 - SNTP against `pool.ntp.org`, started each time Wi-Fi gets an address (lwIP waits a long time to retry a request sent before the network is up), then re-synced every hour. First sync: about 11 s after boot.
 - The time zone is `time.timezone` from settings.json, applied at boot. Until the first sync the screen shows « -- h -- ».
-- Text comes from [main/fr_format.c](main/fr_format.c): « 14 h 05 » (24 h) or « 2 h 05 p.m. » (12 h), « Samedi 19 décembre », « Lundi 1er décembre ».
+- Text comes from [main/fr_format.c](main/fr_format.c): « 14 h 05 » (always 24 h), « Samedi 19 décembre », « Lundi 1er décembre ».
 - Not used yet: the Tab5's RX8130CE real-time clock (battery-backed). The BSP has no driver for it; reading it at boot would give the time before Wi-Fi is up, or without Wi-Fi.
 
 ### Accueil
 
-- Layout from [DESIGN.md](DESIGN.md) and the mockup: header (date, shift or « JOUR PASSÉ », weather and the next 2 days, ‹ › Historique Paramètres), offline banner, 3 meal cards of up to 6 rows.
+- Layout from [DESIGN.md](DESIGN.md) and the mockup: header (date, shift or « JOUR PASSÉ », the time, weather and the next day, ‹ › Historique Paramètres), offline banner, 3 meal cards of up to 6 rows.
+- The time is « 14:35 » (HH:MM, always 24 h: the device has no 12 h mode), 44 px, between the date and the weather; « --:-- » until the clock is set. The mockup's second forecast tile was dropped to make room: the gap is 176 px, the time 108 px.
 - Weather icons are FontAwesome glyphs in `font_weather_56` (one per `weather.icon`, codes in `components/fonts/include/fonts.h`), drawn white like the mockup's line icons.
 - A checkbox changes on screen at once and goes into the queue (see Offline). The API task sends the queue before each fetch, so a fetch never brings back the old value; pending changes are also laid over any fetched or cached day.
 - ‹ › fetch `/dashboard?date=`; › is disabled on today. A past day left alone for 5 minutes goes back to today. Just after midnight (once the clock is set) today is fetched again.
@@ -85,7 +86,7 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 - Every change is saved at once ([main/settings.c](main/settings.c) `settings_save`, the tmp/bak/rename rule below) and applied without a restart, through `app_settings_changed()` in [main/main.c](main/main.c). Without a card, changes apply until the next restart and the header says so.
 - Text fields (network name, password, server URL) open a full-screen editor with LVGL's keyboard. A server address without `http://` gets it, and a new address is tested at once.
 - Wi-Fi: « Rechercher » scans (a few seconds; it can fail while the C6 is busy connecting), choosing a network asks its password, « Autre réseau… » takes a hidden network's name.
-- Applied at once: Wi-Fi network, server URL and refresh rate, brightness (live while dragging, saved on release), dim and screen-off times, time zone and 24 h clock.
+- Applied at once: Wi-Fi network, server URL and refresh rate, brightness (live while dragging, saved on release), dim and screen-off times, time zone.
 - Stored only, nothing uses them yet: theme (no dark styles), volume and tap sound (audio is not set up), button bar (not built). « Clavier 6 touches » always shows « Non connecté ».
 - The mockup's battery level is left out: the BSP has no battery reading.
 - « Redémarrer » needs a second tap within 4 s.
@@ -127,7 +128,6 @@ Settings live in `settings.json` at the root of the microSD card. [settings.json
 | `audio.tap_sound` | bool | `false` | |
 | `input.show_button_bar` | bool | `false` | Shows the on-screen 1–6 bar on Accueil. Off by default: the 6-key keyboard replaces it. |
 | `time.timezone` | string | `"EST5EDT,M3.2.0,M11.1.0"` | POSIX TZ string (what `setenv("TZ", …)` expects), not an IANA name. This one is Eastern time (Montréal, Toronto). |
-| `time.clock_24h` | bool | `true` | |
 
 ### Rules
 

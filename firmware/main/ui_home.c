@@ -19,6 +19,7 @@
 #include "ui_schedule.h"
 #include "ui_settings.h"
 
+#define FORECAST_TILES 1 // the next day only: the clock needs the room
 #define IDLE_BACK_TO_TODAY_MS (5 * 60 * 1000) // a past day left on screen goes back to today
 
 typedef struct {
@@ -28,7 +29,8 @@ typedef struct {
 
 static struct {
     lv_obj_t *date, *shift_line, *shift_dot, *shift_text, *past_line;
-    lv_obj_t *weather, *w_icon, *w_temp, *w_text, *w_minmax, *tiles[2], *tile_day[2], *tile_temp[2];
+    lv_obj_t *clock_area, *clock;
+    lv_obj_t *weather, *w_icon, *w_temp, *w_text, *w_minmax, *tiles[FORECAST_TILES], *tile_day[FORECAST_TILES], *tile_temp[FORECAST_TILES];
     lv_obj_t *btn_prev, *btn_next;
     lv_obj_t *banner, *banner_text;
     lv_obj_t *waiting;
@@ -128,6 +130,28 @@ static void on_check(lv_event_t *e)
     api_refresh_now();
 }
 
+// The time on screen (HH:MM, always 24 h), redrawn when the minute changes.
+static void fill_clock(void)
+{
+    static char shown[8];
+    char text[8] = "--:--";
+    if (clock_is_set()) {
+        time_t now = time(NULL);
+        struct tm t;
+        localtime_r(&now, &t);
+        fr_format_clock(text, sizeof(text), &t);
+    }
+    if (strcmp(text, shown) != 0) {
+        strcpy(shown, text);
+        lv_label_set_text(ui.clock, text);
+    }
+}
+
+static void on_clock_timer(lv_timer_t *t)
+{
+    fill_clock();
+}
+
 // Every 30 s: back to today after a while on a past day, and a refresh at midnight.
 static void on_timer(lv_timer_t *t)
 {
@@ -212,8 +236,13 @@ static void build_header(lv_obj_t *scr)
     lv_obj_t *hint = ui_label(ui.past_line, &font_fr_16, C_HEADER_TEXT2);
     lv_label_set_text(hint, "Touchez › pour revenir à aujourd’hui");
 
-    lv_obj_t *spacer = ui_box(area);
-    lv_obj_set_flex_grow(spacer, 1);
+    // The time, centred in the space between the date and the weather.
+    ui.clock_area = ui_box(area);
+    lv_obj_set_height(ui.clock_area, LV_PCT(100));
+    lv_obj_set_flex_grow(ui.clock_area, 1);
+    ui.clock = ui_label(ui.clock_area, &font_fr_44, 0xFFFFFF);
+    lv_label_set_text(ui.clock, "--:--");
+    lv_obj_center(ui.clock);
 
     ui.weather = ui_box(area);
     ui_flex(ui.weather, LV_FLEX_FLOW_ROW, 14, LV_FLEX_ALIGN_CENTER);
@@ -228,7 +257,7 @@ static void build_header(lv_obj_t *scr)
     lv_obj_t *tiles = ui_box(ui.weather);
     ui_flex(tiles, LV_FLEX_FLOW_ROW, 8, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_margin_left(tiles, 6, 0);
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < FORECAST_TILES; i++) {
         lv_obj_t *t = ui.tiles[i] = ui_box(tiles);
         lv_obj_set_width(t, 56);
         lv_obj_set_style_pad_ver(t, 6, 0);
@@ -437,6 +466,7 @@ void ui_home_create(lv_obj_t *scr)
     build_banner(scr);
     build_meals(scr);
     lv_timer_create(on_timer, 30 * 1000, NULL);
+    lv_timer_create(on_clock_timer, 1000, NULL); // a minute changes within 1 s
     ui_home_refresh();
 
     // LVGL's pool is 64 KB of internal RAM; a glyph that can't get a buffer is not drawn.
@@ -518,7 +548,7 @@ static void fill_header(void)
         ui_show(ui.w_minmax, text[0]);
 
         static const char *const DAYS[] = {"DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"};
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < FORECAST_TILES; i++) {
             bool has = i < d->n_forecast && fr_parse_date(d->forecast[i].date, &t);
             ui_show(ui.tiles[i], has);
             if (!has) continue;
@@ -549,7 +579,7 @@ static void fill_banner(void)
         struct tm t;
         localtime_r(&s_info.fetched_at, &t);
         char when[24];
-        fr_format_time(when, sizeof(when), &t, g_settings.time.clock_24h);
+        fr_format_time(when, sizeof(when), &t);
         n += snprintf(text + n, sizeof(text) - n, " · données de %s", when);
     } else {
         n += snprintf(text + n, sizeof(text) - n, " · données enregistrées sur la carte");
@@ -590,6 +620,7 @@ void ui_home_refresh(void)
     if (!ui.date) return; // the API can report before the screen exists
     bsp_display_lock(0);
     api_get_dashboard(&s_shown, &s_info);
+    fill_clock(); // also right after the time zone changes
     fill_header();
     fill_banner();
     fill_meals();

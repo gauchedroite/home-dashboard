@@ -6,8 +6,11 @@
 #include <stddef.h>
 #include <time.h>
 
-// "14 h 05" (24 h) or "2 h 05 p.m." (12 h).
-void fr_format_time(char *out, size_t size, const struct tm *t, bool clock_24h);
+// "14 h 05" (24 h; the device has no 12 h mode).
+void fr_format_time(char *out, size_t size, const struct tm *t);
+
+// The clock on Accueil: "14:05", always 24 h.
+void fr_format_clock(char *out, size_t size, const struct tm *t);
 
 // "Samedi 19 décembre"; "Lundi 1er décembre" on the first of the month.
 void fr_format_date(char *out, size_t size, const struct tm *t);

@@ -8,7 +8,7 @@ typedef enum {
     CHANGED_SERVER = 1 << 1,  // api.url: fetch from it
     CHANGED_REFRESH = 1 << 2, // api.refresh_minutes
     CHANGED_DISPLAY = 1 << 3, // brightness, dim and sleep times
-    CHANGED_TIME = 1 << 4,    // time zone or 24 h clock: redraw the times
+    CHANGED_TIME = 1 << 4,    // time zone: redraw the times
     CHANGED_OTHER = 1 << 5,   // stored only (theme, audio, button bar)
 } app_change_t;
 

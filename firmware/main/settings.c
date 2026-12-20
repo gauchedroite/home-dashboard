@@ -28,7 +28,6 @@ static void set_defaults(settings_t *s)
     s->audio.tap_sound = false;
     s->input.show_button_bar = false;
     strcpy(s->time.timezone, "EST5EDT,M3.2.0,M11.1.0");
-    s->time.clock_24h = true;
 }
 
 // Each reader leaves the default in place when the field is absent, and logs (then keeps
@@ -121,7 +120,6 @@ static void apply(const cJSON *root, settings_t *s)
 
     const cJSON *time = section(root, "time");
     read_string(time, "timezone", s->time.timezone, sizeof(s->time.timezone));
-    read_bool(time, "clock_24h", &s->time.clock_24h);
 }
 
 typedef enum { FILE_OK, FILE_MISSING, FILE_INVALID } file_result_t;
@@ -272,7 +270,6 @@ bool settings_save(const char *dir, const settings_t *s)
     put(o, "show_button_bar", cJSON_CreateBool(s->input.show_button_bar));
     o = put_section(root, "time");
     put(o, "timezone", cJSON_CreateString(s->time.timezone));
-    put(o, "clock_24h", cJSON_CreateBool(s->time.clock_24h));
 
     char *text = cJSON_Print(root);
     cJSON_Delete(root);

@@ -39,7 +39,7 @@ Mockups: [Suivi quotidien – écrans M5Tab5](https://claude.ai/artifact/2Yp7k4n
 
 ### Accueil (home)
 - Column: header 96 px · optional offline banner 44 px · body (grows) · optional 1–6 button bar 72 px (hidden by default, `input.show_button_bar`).
-- **Header:** one clickable area (date 28 px bold, today's shift on a second line, weather) opens Horaire. Weather: 56 px icon (one per `weather.icon` value, a FontAwesome glyph in `font_weather_56`; LVGL's symbols have none), temperature 44 px, condition text and « Max · Min », then the next 2 days as small tiles. On the right: ‹ › (previous / next day; › disabled on today), Historique, Paramètres, 60×60 buttons.
+- **Header:** one clickable area (date 28 px bold, today's shift on a second line, weather) opens Horaire. Weather: 56 px icon (one per `weather.icon` value, a FontAwesome glyph in `font_weather_56`; LVGL's symbols have none), temperature 44 px, condition text and « Max · Min », then the next day as a small tile. Between the date and the weather: the time, « 14:35 » (HH:MM, always 24 h), 44 px. On the right: ‹ › (previous / next day; › disabled on today), Historique, Paramètres, 60×60 buttons.
 - Past day: « JOUR PASSÉ » chip on the second line.
 - **Body:** 3 meal cards in a 3-column grid, 20 px gaps. Card header 64 px: colour square, meal name 24 px bold, « 3 / 5 » count. Then up to 6 rows of 64 px: category name 20 px (opens Détails) + checkbox.
 
@@ -57,5 +57,5 @@ Mockups: [Suivi quotidien – écrans M5Tab5](https://claude.ai/artifact/2Yp7k4n
 - One table per meal (coloured meal label on the left): category rows × 7 day columns, ✓ in a 24 px teal circle or a grey –.
 
 ### Paramètres
-- 3 columns of cards: Wi-Fi (network, password, status) and API server (URL, test, refresh rate) · Display (brightness, theme, dim after, screen off after) and Audio (volume, built-in speaker) · Input (1–6 bar, 6-key keyboard status, sound on tap), Date & time (time zone, 24 h), firmware version and Restart.
+- 3 columns of cards: Wi-Fi (network, password, status) and API server (URL, test, refresh rate) · Display (brightness, theme, dim after, screen off after) and Audio (volume, built-in speaker) · Input (1–6 bar, 6-key keyboard status, sound on tap), Date & time (time zone; times are always 24 h), firmware version and Restart.
 - Saved to `settings.json` on the microSD card (see [README.md](README.md)).

@@ -30,7 +30,7 @@ static struct {
     lv_obj_t *brightness, *brightness_value, *theme[3], *dim, *sleep;
     lv_obj_t *volume, *volume_value;
     lv_obj_t *button_bar, *tap_sound;
-    lv_obj_t *timezone, *clock_24h;
+    lv_obj_t *timezone;
     lv_obj_t *about, *restart_label;
 } ui;
 
@@ -494,8 +494,7 @@ static void on_switch(lv_event_t *e)
     bool on = lv_obj_has_state(sw, LV_STATE_CHECKED);
     if (sw == ui.button_bar) g_settings.input.show_button_bar = on;
     else if (sw == ui.tap_sound) g_settings.audio.tap_sound = on;
-    else if (sw == ui.clock_24h) g_settings.time.clock_24h = on;
-    changed(sw == ui.clock_24h ? CHANGED_TIME : CHANGED_OTHER);
+    changed(CHANGED_OTHER);
 }
 
 // ---------------------------------------------------------------- about, restart
@@ -789,7 +788,6 @@ static void build_inputs_time(lv_obj_t *col)
     c = card(col, "Date et heure");
     lv_obj_t *g = group(c, "Fuseau horaire", NULL);
     ui.timezone = dropdown(g, on_zone, NULL);
-    ui.clock_24h = switch_row(c, "Format 24 heures", true);
 
     c = card(col, NULL);
     lv_obj_set_flex_flow(c, LV_FLEX_FLOW_ROW);
@@ -854,7 +852,6 @@ static void load_values(void)
     lv_obj_set_state(ui.button_bar, LV_STATE_CHECKED, g_settings.input.show_button_bar);
     lv_obj_set_state(ui.tap_sound, LV_STATE_CHECKED, g_settings.audio.tap_sound);
     set_zone_choice(ui.timezone);
-    lv_obj_set_state(ui.clock_24h, LV_STATE_CHECKED, g_settings.time.clock_24h);
     show_about();
 }
 
