@@ -14,16 +14,16 @@ npm test
 npm run check    # type check
 ```
 
-Environment variables: `PORT` (default `8080`), `DB_PATH` (default `data/home-dashboard.db`).
+Environment variables: `PORT` (default `8080`), `DB_PATH` (default `data/home-dashboard.db`), `EC_CITY` (Environment Canada city page id, default `qc-126` = Gatineau), `WEATHER_MINUTES` (how often the forecast is fetched, default `30`).
 
-Not written yet: the Environment Canada fetch (`weather` is `null` for now), the admin web page, and the launchd setup on the Mac mini.
+Not written yet: the admin web page, and the launchd setup on the Mac mini.
 
 ## Server
 
 - Runs on the Mac mini, home LAN only, no authentication. Give the Mac mini a fixed IP (DHCP reservation) so `api.url` in `settings.json` stays valid.
-- SQLite for everything: food categories and their details, intake log, shifts, pedagogical days, cached weather.
+- SQLite for everything entered by hand: food categories and their details, intake log, shifts, pedagogical days.
 - **Admin web page** (served by the same server, used from the laptop): enter the daughter's shifts, pedagogical days, food categories per meal and their detail sections. Admin routes are separate from the device endpoints below and can change freely.
-- **Weather:** the server fetches Environment Canada's city forecast for **Gatineau, QC** (MSC open data, e.g. `api.weather.gc.ca`; the city is a server config value), caches it, and maps Environment Canada's icon codes to the `weather.icon` values below. The device never calls Environment Canada.
+- **Weather:** the server fetches Environment Canada's city page for **Gatineau, QC** (`https://api.weather.gc.ca/collections/citypageweather-realtime/items/qc-126?f=json`) at startup and every 30 minutes, keeps the latest in memory, and maps Environment Canada's icon codes (0–48) to the `weather.icon` values below. If a fetch fails, the previous forecast is kept. The device never calls Environment Canada.
 - Intake is one log per household: no person field anywhere.
 
 ## Conventions
@@ -73,7 +73,10 @@ Not written yet: the Environment Canada fetch (`weather` is `null` for now), the
 }
 ```
 
-- `weather.icon`: `clear | partly-cloudy | cloudy | rain | snow | sleet | storm | fog`. `weather` is `null` if the server has no forecast.
+- `weather.icon`: `clear | partly-cloudy | cloudy | rain | snow | sleet | storm | fog`.
+- `weather` is `null` for a past `date`, and when the server has no forecast yet (just started, Environment Canada unreachable).
+- `weather.now` is `null` when Environment Canada has no current observation. `today.min`, `today.max`, `forecast[].min` and `forecast[].max` can be `null` (e.g. in the evening, today's high is no longer forecast).
+- `forecast` lists up to 5 days after today; the Accueil design shows the first 2.
 - `shift.type`: `day | night | vacation | off`. `start`/`end` are `null` for `vacation` and `off`.
 - `meals` order is display order. A meal with no categories is still sent, with an empty list.
 

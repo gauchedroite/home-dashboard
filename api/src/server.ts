@@ -1,9 +1,11 @@
 import { createServer } from 'node:http';
 import { handle } from './api.ts';
-import { DB_PATH, PORT } from './config.ts';
+import { DB_PATH, EC_CITY, PORT, WEATHER_MINUTES } from './config.ts';
 import { openDb } from './db.ts';
+import { startWeather } from './weather.ts';
 
 const db = openDb(DB_PATH);
+startWeather(EC_CITY, WEATHER_MINUTES);
 const MAX_BODY = 10_000;
 
 createServer(async (req, res) => {

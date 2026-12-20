@@ -2,6 +2,7 @@
 // No HTTP in here, so tests call it directly.
 import type { DatabaseSync } from 'node:sqlite';
 import { addDays, isDate, isWeekend, range, today } from './dates.ts';
+import { currentWeather } from './weather.ts';
 
 export type Reply = { status: number; body?: unknown };
 
@@ -46,8 +47,9 @@ function dashboard(db: DatabaseSync, q: URLSearchParams) {
     ...m,
     categories: (categories.all(date, m.id as string) as Row[]).map((c) => ({ ...c, checked: c.checked === 1 })),
   }));
-  // ponytail: weather is null until the Environment Canada fetch is written; the contract allows null.
-  return { date, weather: null, shift: shiftFor(db, date), meals };
+  // Weather only for today: past days have no forecast to show.
+  const weather = date === today() ? currentWeather(date) : null;
+  return { date, weather, shift: shiftFor(db, date), meals };
 }
 
 function putIntake(db: DatabaseSync, date: string, mealId: string, categoryId: string, body: unknown): Reply {
