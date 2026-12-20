@@ -354,11 +354,15 @@ static void init_styles(void)
     lv_style_set_flex_grow(&st_name_area, 1);
     flex_style(&st_name_area, LV_FLEX_FLOW_ROW, 8, LV_FLEX_ALIGN_CENTER);
 
-    lv_style_init(&st_row_name); // font_fr_20 and text colour come from the screen
-    lv_style_set_max_width(&st_row_name, 260);
+    // 32 px (the screen's default is 20). The name gets what the row leaves: card 393,
+    // minus padding 36, box 40 and gap 16, minus the chevron and its gap: about 280.
+    lv_style_init(&st_row_name);
+    lv_style_set_text_font(&st_row_name, &font_fr_32);
+    lv_style_set_max_width(&st_row_name, 270);
 
     lv_style_init(&st_chevron);
     lv_style_set_text_color(&st_chevron, lv_color_hex(C_CHEVRON));
+    lv_style_set_text_font(&st_chevron, &font_fr_32);
 
     lv_style_init(&st_check);
     lv_style_set_width(&st_check, 40);
