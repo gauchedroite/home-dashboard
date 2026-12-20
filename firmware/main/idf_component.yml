@@ -6,3 +6,7 @@ dependencies:
   # Brings esp_lvgl_port ^2.
   espressif/m5stack_tab5: "^1.3.4"
   lvgl/lvgl: "^9"
+  # Wi-Fi through the ESP32-C6 over SDIO. Same versions as M5Stack's Tab5 firmware
+  # (M5Tab5-UserDemo); the host must match the esp_hosted firmware on the C6.
+  espressif/esp_wifi_remote: "1.6.4"
+  espressif/esp_hosted: "2.12.12"

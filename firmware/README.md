@@ -22,11 +22,21 @@ Works over SSH: build, flash and the serial monitor need no display on the Mac.
 
 ### Status
 
-[main/main.c](main/main.c) mounts the microSD card, loads the settings ([main/settings.c](main/settings.c)), applies the brightness and time zone, and shows whether `settings.json` was read along with the Wi-Fi network and API URL. Saving settings is not written yet (it comes with the Paramètres screen).
+[main/main.c](main/main.c) mounts the microSD card, loads the settings ([main/settings.c](main/settings.c)), applies the brightness and time zone, shows whether `settings.json` was read and the API URL, then joins Wi-Fi ([main/wifi.c](main/wifi.c)) and shows its state. Saving settings is not written yet (it comes with the Paramètres screen).
 
 The board support package logs "Long filenames on SD card are disabled" at every boot: it tests a setting ESP-IDF 5.5 no longer has. Long names are on (`CONFIG_FATFS_LFN_HEAP` in sdkconfig.defaults).
 
-Next steps, in order: Wi-Fi through the ESP32-C6 (`esp_wifi_remote` / `esp_hosted`), SNTP clock, `/dashboard` fetch, the Accueil screen, fr-CA fonts with accents (`lv_font_conv`, see [DESIGN.md](DESIGN.md)).
+Next steps, in order: SNTP clock, `/dashboard` fetch, the Accueil screen, fr-CA fonts with accents (`lv_font_conv`, see [DESIGN.md](DESIGN.md)).
+
+### Wi-Fi
+
+The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif's esp_hosted firmware and is reached over SDIO. On the P4 side, `esp_wifi_remote` forwards the usual `esp_wifi_*` calls to it, so the code is plain ESP-IDF Wi-Fi.
+
+- Versions and pins match M5Stack's own Tab5 firmware ([M5Tab5-UserDemo](https://github.com/m5stack/M5Tab5-UserDemo)): `esp_hosted` 2.12.12, `esp_wifi_remote` 1.6.4; SDIO slot 1, CLK 12, CMD 13, D0–D3 11/10/9/8, C6 reset on GPIO 15 (sdkconfig.defaults). The component defaults are for Espressif's P4 dev board and do not work on the Tab5.
+- The C6 is powered through the IO expander (`bsp_feature_enable(BSP_FEATURE_WIFI, true)`); esp_hosted resets it on `esp_wifi_init()`.
+- Credentials come from `settings.json`; the Wi-Fi stack is set to RAM storage, so they are not copied into NVS.
+- After a disconnect it retries after 1 s, 2 s, 4 s … up to 60 s, forever. The screen shows: connecting, connected (with the IP), wrong password, network not found, or a C6 error (no retry: restart needed).
+- The C6 on this Tab5 runs its factory firmware, which reports version 0.0.0: esp_hosted logs "Version mismatch … Upgrade co-proc". Wi-Fi works anyway. If RPC timeouts show up, update the C6 with the esp_hosted 2.12.12 image in M5Tab5-UserDemo (`platforms/tab5/wifi_c6_fw`, see M5Stack's "Tab5 Internal Wi-Fi Module Restore Factory Firmware" guide).
 
 ## Settings (microSD)
 

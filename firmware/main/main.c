@@ -1,5 +1,5 @@
 // home-dashboard firmware: so far proves the toolchain, the board support package, the
-// display, LVGL and the microSD card work together, and loads settings.json.
+// display, LVGL and the microSD card work together, loads settings.json and joins Wi-Fi.
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -7,6 +7,7 @@
 #include "esp_log.h"
 #include "lvgl.h"
 #include "settings.h"
+#include "wifi.h"
 
 static const char *TAG = "home-dashboard";
 
@@ -21,6 +22,28 @@ static const char *status_text(settings_status_t status)
     case SETTINGS_INVALID: return "settings.json invalide";
     }
     return "";
+}
+
+static lv_obj_t *s_wifi_label;
+
+// Wording avoids accents: the built-in fonts can't draw them yet.
+static void on_wifi_state(wifi_state_t state, const char *ip)
+{
+    char text[120];
+    uint32_t color = 0xB45309;
+    const char *ssid = g_settings.wifi.ssid;
+    switch (state) {
+    case WIFI_STATE_NOT_CONFIGURED: snprintf(text, sizeof(text), "Wi-Fi: aucun SSID dans settings.json"); break;
+    case WIFI_STATE_CONNECTING: snprintf(text, sizeof(text), "Wi-Fi: connexion en cours (%s)", ssid); color = 0x1C1F23; break;
+    case WIFI_STATE_CONNECTED: snprintf(text, sizeof(text), "Wi-Fi OK: %s, IP %s", ssid, ip); color = 0x0E6E63; break;
+    case WIFI_STATE_WRONG_PASSWORD: snprintf(text, sizeof(text), "Wi-Fi: mot de passe invalide (%s)", ssid); break;
+    case WIFI_STATE_NO_NETWORK: snprintf(text, sizeof(text), "Wi-Fi: %s introuvable", ssid); break;
+    case WIFI_STATE_ERROR: snprintf(text, sizeof(text), "Wi-Fi: erreur du module C6"); break;
+    }
+    bsp_display_lock(0);
+    lv_label_set_text(s_wifi_label, text);
+    lv_obj_set_style_text_color(s_wifi_label, lv_color_hex(color), 0);
+    bsp_display_unlock();
 }
 
 static lv_obj_t *add_label(lv_obj_t *parent, const char *text, const lv_font_t *font,
@@ -73,12 +96,13 @@ void app_main(void)
     add_label(scr, status_text(status), &lv_font_montserrat_28,
               status == SETTINGS_OK ? 0x0E6E63 : 0xB45309, 0);
 
-    char line[200];
-    snprintf(line, sizeof(line), "Wi-Fi: %s\nAPI: %s",
-             g_settings.wifi.ssid[0] ? g_settings.wifi.ssid : "(aucun)",
-             g_settings.api.url[0] ? g_settings.api.url : "(aucune)");
-    lv_obj_t *details = add_label(scr, line, &lv_font_montserrat_28, 0x1C1F23, 80);
-    lv_obj_set_style_text_align(details, LV_TEXT_ALIGN_CENTER, 0);
+    s_wifi_label = add_label(scr, "Wi-Fi", &lv_font_montserrat_28, 0x1C1F23, 60);
+    char line[160];
+    snprintf(line, sizeof(line), "API: %s", g_settings.api.url[0] ? g_settings.api.url : "(aucune)");
+    add_label(scr, line, &lv_font_montserrat_28, 0x1C1F23, 110);
 
     bsp_display_unlock();
+
+    // After the screen is up, so a slow or silent C6 never leaves it blank.
+    wifi_start(g_settings.wifi.ssid, g_settings.wifi.password, on_wifi_state);
 }
