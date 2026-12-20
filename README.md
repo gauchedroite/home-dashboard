@@ -16,6 +16,7 @@ Design mockups: [Suivi quotidien – écrans M5Tab5](https://claude.ai/artifact/
 
 - [firmware/](firmware/) — Tab5 app (ESP-IDF 5.5 + M5Stack Tab5 BSP + LVGL 9). Settings come from `settings.json` on the microSD card. Screens: [firmware/DESIGN.md](firmware/DESIGN.md).
 - [scripts/setup-mac.sh](scripts/setup-mac.sh) — one-time setup of the Mac mini (ESP-IDF, Node).
+- [scripts/api-service.sh](scripts/api-service.sh) — runs the API as a launchd daemon on the Mac mini (see [api/README.md](api/README.md)).
 - [api/](api/) — server on the Mac mini (home LAN), SQLite, plus the admin web page. The device contract is in [api/README.md](api/README.md).
 
 ## Decisions

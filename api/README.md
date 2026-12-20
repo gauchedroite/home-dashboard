@@ -16,7 +16,22 @@ npm run check    # type check
 
 Environment variables: `PORT` (default `8080`), `DB_PATH` (default `data/home-dashboard.db`), `EC_CITY` (Environment Canada city page id, default `qc-126` = Gatineau), `WEATHER_MINUTES` (how often the forecast is fetched, default `30`).
 
-Not written yet: the launchd setup on the Mac mini.
+## Running it on the Mac mini
+
+[scripts/api-service.sh](../scripts/api-service.sh) installs the server as a launchd daemon (`local.home-dashboard.api`): it starts at boot even when nobody is logged in (the Mac mini restarts by itself after a power cut, but does not log in), restarts if it stops, and runs as the user who installed it, from this folder, on port 8080.
+
+```sh
+sudo ./scripts/api-service.sh install     # also to update it after changing the script
+sudo ./scripts/api-service.sh restart     # after a git pull or `brew upgrade node`
+./scripts/api-service.sh status           # running, last exit code, answering on 8080?
+./scripts/api-service.sh logs             # ~/Library/Logs/home-dashboard-api.log
+sudo ./scripts/api-service.sh uninstall   # keeps data/ and the log
+```
+
+- The database is `api/data/home-dashboard.db` in this checkout: back up that folder. It starts empty; fill it from `/admin` (or `npm run seed` for sample data).
+- While the service runs, `npm start` / `npm run dev` fail on port 8080: stop the service, or use `PORT=8081 npm run dev`.
+- The Mac mini must not sleep (System Settings › Energy: prevent automatic sleeping); `pmset -g` should show `sleep 0`. It does today, and `autorestart 1`.
+- The log grows by one line per request (a few hundred a day): no rotation set up.
 
 ## Admin page
 
