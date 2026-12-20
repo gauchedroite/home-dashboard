@@ -11,3 +11,19 @@ void fr_format_time(char *out, size_t size, const struct tm *t, bool clock_24h);
 
 // "Samedi 19 décembre"; "Lundi 1er décembre" on the first of the month.
 void fr_format_date(char *out, size_t size, const struct tm *t);
+
+// "23:00" -> "23 h", "07:30" -> "7 h 30"; anything else is copied as is.
+void fr_format_hour(char *out, size_t size, const char *hhmm);
+
+// "14 au 27 décembre", or "29 décembre au 11 janvier" across two months.
+void fr_format_range(char *out, size_t size, const char *from, const char *to);
+
+// Dates as the API sends them (YYYY-MM-DD), at noon local time (away from DST edges);
+// tm_wday is filled in. False when the text is not a date.
+bool fr_parse_date(const char *date, struct tm *t);
+
+// date plus days, as YYYY-MM-DD; "" when date is not a date.
+void fr_add_days(const char *date, int days, char out[11]);
+
+// The Monday of date's week (weeks start on Monday in Québec), as YYYY-MM-DD.
+void fr_week_start(const char *date, char out[11]);

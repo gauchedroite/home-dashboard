@@ -14,6 +14,7 @@
 #include "intake.h"
 #include "settings.h"
 #include "ui_common.h"
+#include "ui_schedule.h"
 #include "ui_settings.h"
 
 #define IDLE_BACK_TO_TODAY_MS (5 * 60 * 1000) // a past day left on screen goes back to today
@@ -39,43 +40,6 @@ static char s_refreshed_for[11]; // midnight check: day for which a refresh was 
 
 // ---------------------------------------------------------------- small helpers
 
-static bool parse_date(const char *date, struct tm *t)
-{
-    memset(t, 0, sizeof(*t));
-    if (sscanf(date, "%4d-%2d-%2d", &t->tm_year, &t->tm_mon, &t->tm_mday) != 3) return false;
-    t->tm_year -= 1900;
-    t->tm_mon -= 1;
-    t->tm_hour = 12; // away from DST edges
-    t->tm_isdst = -1;
-    mktime(t); // fills tm_wday
-    return true;
-}
-
-static void add_days(const char *date, int days, char out[11])
-{
-    struct tm t;
-    if (!parse_date(date, &t)) {
-        out[0] = '\0';
-        return;
-    }
-    t.tm_mday += days;
-    mktime(&t);
-    strftime(out, 11, "%Y-%m-%d", &t);
-}
-
-// "23:00" -> "23 h", "07:30" -> "7 h 30".
-static void fr_hour(const char *hhmm, char *out, size_t size)
-{
-    int h, m;
-    if (sscanf(hhmm, "%d:%d", &h, &m) != 2) {
-        snprintf(out, size, "%s", hhmm);
-    } else if (m) {
-        snprintf(out, size, "%d h %02d", h, m);
-    } else {
-        snprintf(out, size, "%d h", h);
-    }
-}
-
 static void fr_temp(int t, char *out, size_t size)
 {
     if (t == DASH_NONE) snprintf(out, size, "–");
@@ -99,6 +63,11 @@ static const char *weather_glyph(dash_icon_t icon)
 
 // ---------------------------------------------------------------- events
 
+static void on_schedule(lv_event_t *e)
+{
+    ui_schedule_open();
+}
+
 static void on_settings(lv_event_t *e)
 {
     ui_settings_open();
@@ -108,7 +77,7 @@ static void on_prev(lv_event_t *e)
 {
     if (!s_shown.date[0]) return;
     char date[11];
-    add_days(s_shown.date, -1, date);
+    fr_add_days(s_shown.date, -1, date);
     api_show_date(date);
 }
 
@@ -116,7 +85,7 @@ static void on_next(lv_event_t *e)
 {
     if (!s_shown.date[0] || s_info.is_today) return;
     char date[11];
-    add_days(s_shown.date, 1, date);
+    fr_add_days(s_shown.date, 1, date);
     api_show_date(date); // the API turns the server's today back into "today"
 }
 
@@ -196,8 +165,10 @@ static void build_header(lv_obj_t *scr)
     lv_obj_set_style_pad_hor(h, 24, 0);
     ui_flex(h, LV_FLEX_FLOW_ROW, 20, LV_FLEX_ALIGN_CENTER);
 
-    // One area: date, shift and weather. It will open Horaire (not written yet).
+    // One area: date, shift and weather. Opens Horaire.
     lv_obj_t *area = ui_box(h);
+    lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(area, on_schedule, LV_EVENT_CLICKED, NULL);
     lv_obj_set_height(area, LV_PCT(100));
     lv_obj_set_flex_grow(area, 1);
     ui_flex(area, LV_FLEX_FLOW_ROW, 24, LV_FLEX_ALIGN_CENTER);
@@ -463,7 +434,7 @@ static void fill_header(void)
     const dashboard_t *d = &s_shown;
     struct tm t;
     char text[96];
-    if (d->date[0] && parse_date(d->date, &t)) {
+    if (d->date[0] && fr_parse_date(d->date, &t)) {
         fr_format_date(text, sizeof(text), &t);
         lv_label_set_text(ui.date, text);
     } else {
@@ -473,8 +444,8 @@ static void fill_header(void)
     bool past = d->date[0] && !s_info.is_today;
     ui_show(ui.past_line, past);
     char start[16], end[16];
-    fr_hour(d->shift.start, start, sizeof(start));
-    fr_hour(d->shift.end, end, sizeof(end));
+    fr_format_hour(start, sizeof(start), d->shift.start);
+    fr_format_hour(end, sizeof(end), d->shift.end);
     uint32_t dot = 0;
     switch (d->shift.type) {
     case DASH_SHIFT_DAY:
@@ -529,7 +500,7 @@ static void fill_header(void)
 
         static const char *const DAYS[] = {"DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"};
         for (int i = 0; i < 2; i++) {
-            bool has = i < d->n_forecast && parse_date(d->forecast[i].date, &t);
+            bool has = i < d->n_forecast && fr_parse_date(d->forecast[i].date, &t);
             ui_show(ui.tiles[i], has);
             if (!has) continue;
             lv_label_set_text(ui.tile_day[i], DAYS[t.tm_wday]);

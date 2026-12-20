@@ -18,6 +18,7 @@
 #include "power.h"
 #include "settings.h"
 #include "ui_home.h"
+#include "ui_schedule.h"
 #include "ui_settings.h"
 #include "wifi.h"
 
@@ -59,6 +60,13 @@ static void set_network_task(void *arg)
     wifi_set_network(copy->wifi.ssid, copy->wifi.password);
     free(copy);
     vTaskDelete(NULL);
+}
+
+// After each API pass (API task): both screens that show its data.
+static void on_api_update(void)
+{
+    ui_home_refresh();
+    ui_schedule_refresh();
 }
 
 bool app_settings_changed(unsigned changes)
@@ -112,7 +120,7 @@ void app_main(void)
 
     // Before the screen: Accueil's first draw shows the cached day with unsent changes.
     intake_init(card);
-    api_start(g_settings.api.url, g_settings.api.refresh_minutes, card, ui_home_refresh);
+    api_start(g_settings.api.url, g_settings.api.refresh_minutes, card, on_api_update);
 
     // The panel is 720x1280 portrait natively; the app runs in landscape (1280x720).
     bsp_display_cfg_t cfg = {

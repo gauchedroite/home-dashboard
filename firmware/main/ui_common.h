@@ -35,3 +35,10 @@ void ui_flex(lv_obj_t *o, lv_flex_flow_t flow, int gap, lv_flex_align_t cross);
 lv_obj_t *ui_label(lv_obj_t *parent, const lv_font_t *font, uint32_t color);
 
 void ui_show(lv_obj_t *o, bool visible);
+
+// A screen like Accueil's: ground colour, fr-CA font, a column. Not loaded.
+lv_obj_t *ui_screen(void);
+
+// The 88 px dark header of the inner screens: « Retour » (calls back), then the title
+// (28 px bold). More items can be added to the returned row; *title gets the label.
+lv_obj_t *ui_header(lv_obj_t *scr, const char *title, lv_event_cb_t back, lv_obj_t **title_out);

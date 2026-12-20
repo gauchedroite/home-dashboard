@@ -97,17 +97,22 @@ static void read_weather(const cJSON *w, dashboard_t *d)
     }
 }
 
-static void read_shift(const cJSON *s, dashboard_t *d)
+dash_shift_t dash_read_shift(const cJSON *s, char start[6], char end[6])
 {
     char type[16];
     copy_text(s, "type", type, sizeof(type));
-    d->shift.type = strcmp(type, "day") == 0        ? DASH_SHIFT_DAY
-                    : strcmp(type, "night") == 0    ? DASH_SHIFT_NIGHT
-                    : strcmp(type, "vacation") == 0 ? DASH_SHIFT_VACATION
-                    : strcmp(type, "off") == 0      ? DASH_SHIFT_OFF
-                                                    : DASH_SHIFT_UNKNOWN;
-    copy_text(s, "start", d->shift.start, sizeof(d->shift.start));
-    copy_text(s, "end", d->shift.end, sizeof(d->shift.end));
+    copy_text(s, "start", start, 6);
+    copy_text(s, "end", end, 6);
+    return strcmp(type, "day") == 0        ? DASH_SHIFT_DAY
+           : strcmp(type, "night") == 0    ? DASH_SHIFT_NIGHT
+           : strcmp(type, "vacation") == 0 ? DASH_SHIFT_VACATION
+           : strcmp(type, "off") == 0      ? DASH_SHIFT_OFF
+                                           : DASH_SHIFT_UNKNOWN;
+}
+
+static void read_shift(const cJSON *s, dashboard_t *d)
+{
+    d->shift.type = dash_read_shift(s, d->shift.start, d->shift.end);
 }
 
 static void read_meals(const cJSON *meals, dashboard_t *d)

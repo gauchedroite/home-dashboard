@@ -82,3 +82,8 @@ typedef struct {
 // Parses a /dashboard body. Returns false (and leaves *out unspecified) when it is not
 // JSON, or lacks "date" or "meals". Anything else missing or unknown is tolerated.
 bool dashboard_parse(const char *json, size_t len, dashboard_t *out);
+
+// A "shift" object ({type, start, end}), also used by /schedule. start and end are
+// "HH:MM" or "". NULL or a wrong type gives DASH_SHIFT_UNKNOWN.
+struct cJSON;
+dash_shift_t dash_read_shift(const struct cJSON *shift, char start[6], char end[6]);

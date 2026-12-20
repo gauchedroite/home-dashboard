@@ -15,6 +15,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "fr_format.h"
 #include "intake.h"
 
 static const char *TAG = "api";
@@ -25,6 +26,8 @@ static const char *TAG = "api";
 #define CACHE_DIR BSP_SD_MOUNT_POINT "/cache"
 #define CACHE_FILE CACHE_DIR "/dashboard.json"
 #define CACHE_TMP CACHE_DIR "/dashboard.tmp"
+#define SCHED_FILE CACHE_DIR "/schedule.json"
+#define SCHED_TMP CACHE_DIR "/schedule.tmp"
 
 static char s_base[128];          // the API task's copy, taken at the start of each pass
 static char s_base_next[128];     // set by api_set_server(); guarded by s_lock
@@ -44,6 +47,12 @@ static bool s_dash_today;
 EXT_RAM_BSS_ATTR static dashboard_t s_parsed; // only touched by the API task (and api_start before it)
 static char *s_body;         // MAX_BODY + 1 bytes, in PSRAM
 static uint32_t s_cache_crc;
+
+// Horaire: this week and next, from GET /schedule. Guarded by s_lock.
+EXT_RAM_BSS_ATTR static schedule_t s_sched;
+static api_status_t s_sched_status = API_NO_DATA;
+EXT_RAM_BSS_ATTR static schedule_t s_sched_parsed; // API task only
+static uint32_t s_sched_crc;
 
 static void notify_ui(void)
 {
@@ -138,31 +147,80 @@ static bool send_pending(void)
     return true;
 }
 
-// Writes a new file then swaps it in, so a power cut never leaves half a file. Skipped
-// when the body is the same as the cached one (saves card writes).
-static void save_cache(int len)
+// Writes s_body to a new file then swaps it in, so a power cut never leaves half a file.
+// Skipped when the body is the same as the cached one (saves card writes).
+static void save_file(const char *file, const char *tmp, uint32_t *saved_crc, int len)
 {
     if (!s_card) return;
     uint32_t crc = esp_rom_crc32_le(0, (const uint8_t *)s_body, len);
-    if (crc == s_cache_crc) return;
+    if (crc == *saved_crc) return;
 
     if (mkdir(CACHE_DIR, 0775) != 0 && errno != EEXIST) {
         ESP_LOGW(TAG, "mkdir %s: errno %d", CACHE_DIR, errno);
         return;
     }
-    FILE *f = fopen(CACHE_TMP, "wb");
+    FILE *f = fopen(tmp, "wb");
     if (!f) {
-        ESP_LOGW(TAG, "can't write %s", CACHE_TMP);
+        ESP_LOGW(TAG, "can't write %s", tmp);
         return;
     }
     bool ok = fwrite(s_body, 1, len, f) == (size_t)len;
     ok = (fclose(f) == 0) && ok;
     if (ok) {
-        remove(CACHE_FILE); // FAT can't rename over an existing file
-        ok = rename(CACHE_TMP, CACHE_FILE) == 0;
+        remove(file); // FAT can't rename over an existing file
+        ok = rename(tmp, file) == 0;
     }
-    if (ok) s_cache_crc = crc;
-    else ESP_LOGW(TAG, "can't save %s", CACHE_FILE);
+    if (ok) *saved_crc = crc;
+    else ESP_LOGW(TAG, "can't save %s", file);
+}
+
+static void save_cache(int len) { save_file(CACHE_FILE, CACHE_TMP, &s_cache_crc, len); }
+
+// Reads a cached file into s_body. Returns its length, 0 if missing or too big.
+static int read_file(const char *file)
+{
+    FILE *f = fopen(file, "rb");
+    if (!f) return 0;
+    size_t len = fread(s_body, 1, MAX_BODY, f);
+    fclose(f);
+    return len < MAX_BODY ? (int)len : 0;
+}
+
+static void load_schedule_cache(void)
+{
+    int len = read_file(SCHED_FILE);
+    if (len > 0 && schedule_parse(s_body, len, &s_sched_parsed)) {
+        s_sched_crc = esp_rom_crc32_le(0, (const uint8_t *)s_body, len);
+        s_sched = s_sched_parsed;
+        s_sched_status = API_OFFLINE;
+        ESP_LOGI(TAG, "cached schedule from %s loaded", s_sched.days[0].date);
+    }
+}
+
+// This week and next. Needs the server's today (s_today), learned from /dashboard.
+static bool fetch_schedule(void)
+{
+    char today[sizeof(s_today)], from[11];
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    strcpy(today, s_today);
+    xSemaphoreGive(s_lock);
+    fr_week_start(today, from);
+    if (!from[0]) return false;
+
+    char url[192];
+    snprintf(url, sizeof(url), "%s/schedule?from=%s&days=%d", s_base, from, SCHED_DAYS);
+    int len = 0;
+    int status = request(HTTP_METHOD_GET, url, NULL, true, &len);
+    if (status != 200 || !schedule_parse(s_body, len, &s_sched_parsed)) {
+        if (status > 0) ESP_LOGW(TAG, "%s: HTTP %d", url, status);
+        return false;
+    }
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    s_sched = s_sched_parsed;
+    s_sched_status = API_ONLINE;
+    xSemaphoreGive(s_lock);
+    save_file(SCHED_FILE, SCHED_TMP, &s_sched_crc, len);
+    return true;
 }
 
 static void load_cache(void)
@@ -234,11 +292,12 @@ static void api_task(void *arg)
         // Changes first: the fetch that follows then already includes them.
         bool sent = send_pending();
         bool fetched = sent && fetch_dashboard();
-        if (!fetched) {
-            xSemaphoreTake(s_lock, portMAX_DELAY);
-            if (s_status == API_ONLINE) s_status = API_OFFLINE;
-            xSemaphoreGive(s_lock);
-        }
+        // Horaire's data rides along: one small request, and its cache stays fresh.
+        bool sched = fetched && fetch_schedule();
+        xSemaphoreTake(s_lock, portMAX_DELAY);
+        if (!fetched && s_status == API_ONLINE) s_status = API_OFFLINE;
+        if (!sched && s_sched_status == API_ONLINE) s_sched_status = API_OFFLINE;
+        xSemaphoreGive(s_lock);
         notify_ui();
         uint32_t retry = s_refresh_ms < RETRY_MS ? s_refresh_ms : RETRY_MS;
         wait = pdMS_TO_TICKS(fetched ? s_refresh_ms : retry);
@@ -256,7 +315,10 @@ void api_start(const char *base_url, int refresh_minutes, bool card_mounted, api
         ESP_LOGE(TAG, "out of memory");
         return;
     }
-    if (s_card) load_cache();
+    if (s_card) {
+        load_cache();
+        load_schedule_cache();
+    }
 
     if (!base_url[0]) ESP_LOGW(TAG, "no api.url in settings.json: nothing fetched until one is set");
     snprintf(s_base_next, sizeof(s_base_next), "%s", base_url);
@@ -318,4 +380,19 @@ void api_get_dashboard(dashboard_t *out, api_info_t *info)
     info->is_today = s_dash_today;
     xSemaphoreGive(s_lock);
     intake_overlay(out);
+}
+
+void api_get_schedule(schedule_t *out, api_status_t *status, char today[11])
+{
+    if (!s_lock) {
+        memset(out, 0, sizeof(*out));
+        *status = API_NO_DATA;
+        today[0] = '\0';
+        return;
+    }
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    *out = s_sched;
+    *status = s_sched_status;
+    strcpy(today, s_today);
+    xSemaphoreGive(s_lock);
 }

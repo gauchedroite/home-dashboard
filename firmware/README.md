@@ -22,11 +22,11 @@ Works over SSH: build, flash and the serial monitor need no display on the Mac.
 
 ### Status
 
-[main/main.c](main/main.c) mounts the microSD card, loads the settings ([main/settings.c](main/settings.c)), applies the brightness and time zone, joins Wi-Fi ([main/wifi.c](main/wifi.c)), sets the clock ([main/clock.c](main/clock.c)) and shows Accueil ([main/ui_home.c](main/ui_home.c)) with the data from the API ([main/api.c](main/api.c)). Paramètres ([main/ui_settings.c](main/ui_settings.c)) changes the settings, saves them to the card and applies them without a restart.
+[main/main.c](main/main.c) mounts the microSD card, loads the settings ([main/settings.c](main/settings.c)), applies the brightness and time zone, joins Wi-Fi ([main/wifi.c](main/wifi.c)), sets the clock ([main/clock.c](main/clock.c)) and shows Accueil ([main/ui_home.c](main/ui_home.c)) with the data from the API ([main/api.c](main/api.c)). Horaire ([main/ui_schedule.c](main/ui_schedule.c)) shows this week and next. Paramètres ([main/ui_settings.c](main/ui_settings.c)) changes the settings, saves them to the card and applies them without a restart.
 
 The board support package logs "Long filenames on SD card are disabled" at every boot: it tests a setting ESP-IDF 5.5 no longer has. Long names are on (`CONFIG_FATFS_LFN_HEAP` in sdkconfig.defaults).
 
-Next steps, in order: Horaire, Détails and Historique (their buttons on Accueil are drawn but do nothing yet).
+Next steps, in order: Détails and Historique (their links on Accueil are drawn but do nothing yet).
 
 ### Wi-Fi
 
@@ -54,7 +54,14 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 - ‹ › fetch `/dashboard?date=`; › is disabled on today. A past day left alone for 5 minutes goes back to today. Just after midnight (once the clock is set) today is fetched again.
 - The banner shows one cause, in this order: a settings problem (no card, no or bad `settings.json`, no `api.url`), the Wi-Fi state, then « Serveur injoignable »; then how old the data is, and whether changes are waiting.
 - LVGL's own memory pool is 512 KB in PSRAM ([config/lv_attr.h](config/lv_attr.h), included from LVGL's headers through `CONFIG_LV_ATTRIBUTE_CUSTOM_INCLUDE`). It was 64 KB of internal RAM, which Accueil alone filled: a full pool fails silently, and a large glyph that can't get its buffer is drawn only in part (the weather icon once showed its top third). The repeated parts still use shared `lv_style_t`s, as DESIGN.md asks. The boot log prints the pool use after Accueil is built: 8% today.
-- Not done: Horaire (header area), Détails (category names) and Historique buttons; the 1–6 button bar (the 6-key keyboard is not decided).
+- The header's date, shift and weather area opens Horaire.
+- Not done: Détails (category names) and Historique buttons; the 1–6 button bar (the 6-key keyboard is not decided).
+
+### Horaire
+
+- Layout from the mockup: header (Retour, « 14 au 27 décembre », legend chips), weekday names, then 14 day cells, Monday of this week to Sunday of next week. Each cell: day number, « Aujourd’hui » on today, shift chip (Jour / Nuit with hours, Vacances, Congé with « — »), school at the bottom (a coloured chip for Journée pédagogique and Congé scolaire, plain text for École and Fin de semaine). Past days are on `#ECE9E2`.
+- Data: `GET /schedule?from=<Monday>&days=14` ([main/schedule.c](main/schedule.c)), fetched by the API task right after each good `/dashboard` (the Monday comes from the server's today), and once more when Horaire opens. Cached in `cache/schedule.json` like the dashboard; offline, the last one is shown under « Hors ligne · dernier horaire reçu ».
+- Left open for 5 minutes without a touch, it goes back to Accueil.
 
 ### Paramètres
 

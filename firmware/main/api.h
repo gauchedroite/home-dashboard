@@ -1,5 +1,6 @@
 // All talk with the API server, from one task: sends queued checkbox changes
-// (PUT /intake, see intake.h), then fetches GET /dashboard for the day on screen. Runs as
+// (PUT /intake, see intake.h), then fetches GET /dashboard for the day on screen, then
+// GET /schedule for Horaire. Runs as
 // soon as Wi-Fi (re)connects, every api.refresh_minutes, and when woken by the UI.
 // Today's last good response is saved on the microSD card (cache/dashboard.json) and
 // shown, marked offline, when the server can't be reached.
@@ -8,6 +9,7 @@
 #include <stdbool.h>
 #include <time.h>
 #include "dashboard.h"
+#include "schedule.h"
 
 typedef enum {
     API_NO_DATA, // nothing fetched and no cache
@@ -46,3 +48,7 @@ typedef struct {
 
 // Copies the data on screen, with pending checkbox changes applied.
 void api_get_dashboard(dashboard_t *out, api_info_t *info);
+
+// Copies the last /schedule (this week and next; fetched after each good /dashboard,
+// cached in cache/schedule.json). today: the server's today, "" until a fetch succeeds.
+void api_get_schedule(schedule_t *out, api_status_t *status, char today[11]);

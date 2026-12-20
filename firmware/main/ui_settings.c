@@ -682,31 +682,7 @@ static void on_back(lv_event_t *e)
 
 static void build_header(lv_obj_t *scr)
 {
-    lv_obj_t *h = ui_box(scr);
-    lv_obj_set_size(h, LV_PCT(100), 88);
-    lv_obj_set_style_bg_opa(h, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(h, lv_color_hex(C_HEADER), 0);
-    lv_obj_set_style_pad_hor(h, 24, 0);
-    ui_flex(h, LV_FLEX_FLOW_ROW, 20, LV_FLEX_ALIGN_CENTER);
-
-    lv_obj_t *back = lv_obj_create(h);
-    lv_obj_remove_style_all(back);
-    lv_obj_remove_flag(back, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_size(back, LV_SIZE_CONTENT, 60);
-    lv_obj_set_style_pad_left(back, 12, 0);
-    lv_obj_set_style_pad_right(back, 20, 0);
-    lv_obj_set_style_radius(back, 12, 0);
-    lv_obj_set_style_bg_opa(back, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(back, lv_color_hex(C_HEADER_BTN), 0);
-    lv_obj_set_style_bg_color(back, lv_color_hex(C_HEADER_BTN_BORDER), LV_STATE_PRESSED);
-    lv_obj_set_style_border_width(back, 2, 0);
-    lv_obj_set_style_border_color(back, lv_color_hex(C_HEADER_BTN_BORDER), 0);
-    ui_flex(back, LV_FLEX_FLOW_ROW, 8, LV_FLEX_ALIGN_CENTER);
-    lv_label_set_text(ui_label(back, &font_icons_28, 0xFFFFFF), ICON_PREV);
-    lv_label_set_text(ui_label(back, &font_fr_20, 0xFFFFFF), "Retour");
-    lv_obj_add_event_cb(back, on_back, LV_EVENT_CLICKED, NULL);
-
-    lv_label_set_text(ui_label(h, &font_fr_bold_28, 0xFFFFFF), "Paramètres");
+    lv_obj_t *h = ui_header(scr, "Paramètres", on_back, NULL);
     ui.note = ui_label(h, &font_fr_16, C_HEADER_TEXT2);
     lv_obj_set_flex_grow(ui.note, 1);
     lv_obj_set_style_text_align(ui.note, LV_TEXT_ALIGN_RIGHT, 0);
@@ -833,12 +809,7 @@ static void build(void)
                                                      lv_color_hex(C_MUTED), false, &font_fr_20));
     init_styles();
 
-    lv_obj_t *scr = s_scr = lv_obj_create(NULL);
-    lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_color(scr, lv_color_hex(C_GROUND), 0);
-    lv_obj_set_style_text_color(scr, lv_color_hex(C_TEXT), 0);
-    lv_obj_set_style_text_font(scr, &font_fr_20, 0);
-    ui_flex(scr, LV_FLEX_FLOW_COLUMN, 0, LV_FLEX_ALIGN_START);
+    lv_obj_t *scr = s_scr = ui_screen();
     build_header(scr);
 
     lv_obj_t *body = ui_box(scr);
