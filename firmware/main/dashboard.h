@@ -9,8 +9,10 @@
 
 #define DASH_MAX_FORECAST 5
 #define DASH_MAX_MEALS 3      // the API sends 3; Accueil has 3 columns
-#define DASH_ROWS_PER_COLUMN 6
-#define DASH_MAX_CATEGORIES 12 // a 2-column card; see dash_card_columns()
+// 7 rows of 64 px under a 64 px card header: 516 px with borders, in a body of 584 px
+// (540 with the offline banner). An 8th row would not fit under the banner.
+#define DASH_ROWS_PER_COLUMN 7
+#define DASH_MAX_CATEGORIES 14 // a 2-column card; see dash_card_columns()
 #define DASH_ID_SIZE 48
 #define DASH_NAME_SIZE 64
 #define DASH_TEXT_SIZE 96
@@ -50,7 +52,7 @@ typedef struct {
 } dash_category_t;
 
 // Accueil's body has 3 columns: with 3 meals each gets one, with 2 meals the second
-// spans 2 (Dîner/Souper: 12 rows, in 2 columns of 6). Each column shows 6 categories;
+// spans 2 (Dîner/Souper: 14 rows, in 2 columns of 7). Each column shows 7 categories;
 // the parser keeps only what the meal's card shows. Same rule as the admin's maxPerMeal().
 int dash_card_columns(int meal_index, int n_meals);
 

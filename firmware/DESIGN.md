@@ -41,7 +41,7 @@ Mockups: [Suivi quotidien – écrans M5Tab5](https://claude.ai/artifact/2Yp7k4n
 - Column: header 96 px · optional offline banner 44 px · body (grows) · optional 1–6 button bar 72 px (hidden by default, `input.show_button_bar`).
 - **Header:** one clickable area (date 28 px bold, today's shift on a second line, weather) opens Horaire. Weather: 56 px icon (one per `weather.icon` value, a FontAwesome glyph in `font_weather_56`; LVGL's symbols have none), temperature 44 px, condition text and « Max · Min », then the next day as a small tile. Between the date and the weather: the time, « 14:35 » (HH:MM, always 24 h), 44 px. On the right: ‹ › (previous / next day; › disabled on today), Historique, Paramètres, 60×60 buttons.
 - Past day: « JOUR PASSÉ » chip on the second line.
-- **Body:** a 3-column grid, 20 px gaps: Déjeuner takes one column, Dîner/Souper two (its rows in 2 columns of 6, a line between them). Card header 64 px: colour square, meal name 24 px bold, « 3 / 5 » count. Then up to 6 rows of 64 px per column: category name 32 px (opens Détails) + checkbox.
+- **Body:** a 3-column grid, 20 px gaps: Déjeuner takes one column, Dîner/Souper two (its rows in 2 columns of 7, a line between them). Card header 64 px: colour square, meal name 24 px bold, « 3 / 5 » count. Then up to 7 rows of 64 px per column: category name 32 px (opens Détails) + checkbox.
 
 ### Horaire (2-week schedule)
 - Header 88 px: Retour, title « 14 au 27 décembre », legend chips.

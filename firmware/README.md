@@ -48,7 +48,7 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 
 ### Accueil
 
-- Layout from [DESIGN.md](DESIGN.md) and the mockup: header (date, shift or « JOUR PASSÉ », the time, weather and the next day, ‹ › Historique Paramètres), offline banner, the meal cards: Déjeuner (one column, up to 6 rows) and Dîner/Souper (two columns wide, up to 12 rows: 6, then the next 6 on the right). With 3 meals each gets one column of 6 ([main/dashboard.c](main/dashboard.c), `dash_card_columns()`).
+- Layout from [DESIGN.md](DESIGN.md) and the mockup: header (date, shift or « JOUR PASSÉ », the time, weather and the next day, ‹ › Historique Paramètres), offline banner, the meal cards: Déjeuner (one column, up to 7 rows) and Dîner/Souper (two columns wide, up to 14 rows: 7, then the next 7 on the right). With 3 meals each gets one column of 7 ([main/dashboard.c](main/dashboard.c), `dash_card_columns()`).
 - The time is « 14:35 » (HH:MM, always 24 h: the device has no 12 h mode), 44 px, between the date and the weather; « --:-- » until the clock is set. The mockup's second forecast tile was dropped to make room: the gap is 176 px, the time 108 px.
 - Weather icons are FontAwesome glyphs in `font_weather_56` (one per `weather.icon`, codes in `components/fonts/include/fonts.h`), drawn white like the mockup's line icons.
 - A checkbox changes on screen at once and goes into the queue (see Offline). The API task sends the queue before each fetch, so a fetch never brings back the old value; pending changes are also laid over any fetched or cached day.
@@ -76,7 +76,7 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 ### Historique
 
 - Layout from the mockup: header (Retour, « Historique », ‹ « 14 au 20 décembre » ›), then one table per meal: the meal's colour on the left, a row per category, a column per day (« Aujourd’hui » for today), ✓ in a 24 px teal circle or a grey –. › stops at the week ending today. Many categories scroll.
-- Data: `GET /history?to=<day>&days=7` ([main/history.c](main/history.c)), fetched when the screen opens or the week changes, from its own task. Rows: the categories each meal offers, then removed ones logged that week (at most 18 per meal). Boxes not yet sent show once the queue goes out (opening Historique sends it).
+- Data: `GET /history?to=<day>&days=7` ([main/history.c](main/history.c)), fetched when the screen opens or the week changes, from its own task. Rows: the categories each meal offers, then removed ones logged that week (at most 20 per meal). Boxes not yet sent show once the queue goes out (opening Historique sends it).
 - The week ending today is saved to `cache/history.json` and shown offline under « Hors ligne · dernier historique reçu »; older weeks need the server.
 - Left open for 5 minutes without a touch, it goes back to Accueil.
 
@@ -95,7 +95,7 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 ### Dashboard fetch
 
 - `GET {api.url}/dashboard` (no `date`: the server's today) as soon as Wi-Fi has an address, then every `api.refresh_minutes`. After a failure it retries every minute (or at the refresh rate if shorter).
-- The response is parsed into fixed-size structs (`dashboard_t`): unknown enum values become `UNKNOWN`, `null` temperatures `DASH_NONE`, long names are cut on a UTF-8 character boundary. Ids must fit whole (47 bytes) or the item is skipped, since they are sent back in `PUT /intake`. Only the categories a meal's card shows are kept: 6, or 12 for a 2-column card.
+- The response is parsed into fixed-size structs (`dashboard_t`): unknown enum values become `UNKNOWN`, `null` temperatures `DASH_NONE`, long names are cut on a UTF-8 character boundary. Ids must fit whole (47 bytes) or the item is skipped, since they are sent back in `PUT /intake`. Only the categories a meal's card shows are kept: 7, or 14 for a 2-column card.
 - Each good response is saved to `cache/dashboard.json` on the card (written to `dashboard.tmp`, then renamed; skipped when unchanged). At boot that copy is shown before Wi-Fi is up, marked offline until a fetch succeeds.
 - Internal RAM is tight: esp_hosted takes most of it before `app_main`, and adding about 8 KB of static buffers once made the idle task fail to allocate at boot (`assert failed: vApplicationGetIdleTaskMemory`). Large static buffers go to PSRAM with `EXT_RAM_BSS_ATTR` (`CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY`); the boot log prints the free internal RAM.
 - ESP-IDF's HTTP client logs a few `E` lines when the server refuses the connection: expected while the Mac mini is down.

@@ -439,7 +439,7 @@ static void build_meals(lv_obj_t *scr)
         lv_label_set_long_mode(mu->name, LV_LABEL_LONG_MODE_DOTS);
         mu->count = ui_label(head, &font_fr_18, C_MUTED);
 
-        // The rows fill a column of 6, then the next (a 2-column card: Dîner/Souper).
+        // The rows fill a column of 7, then the next (a 2-column card: Dîner/Souper).
         mu->rows_box = ui_box(card);
         lv_obj_set_size(mu->rows_box, LV_PCT(100), DASH_ROWS_PER_COLUMN * 64);
         ui_flex(mu->rows_box, LV_FLEX_FLOW_COLUMN_WRAP, 0, LV_FLEX_ALIGN_START);

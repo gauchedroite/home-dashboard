@@ -14,10 +14,11 @@ const SCHOOL: [string, string][] = [
 ];
 const DEFAULT_HOURS: Record<string, [string, string]> = { day: ['07:00', '15:00'], night: ['23:00', '07:00'] };
 const WEEKS = 4;
-// How many foods the tablet shows per meal. Accueil has 3 columns of 6 rows; with 2
-// meals, the second spans 2 columns (12 rows). Same rule as the firmware's card_span().
+// How many foods the tablet shows per meal. Accueil has 3 columns of 7 rows; with 2
+// meals, the second spans 2 columns (14 rows). Same rule as the firmware's
+// dash_card_columns() and DASH_ROWS_PER_COLUMN.
 function maxPerMeal(index: number, count: number): number {
-  return count === 2 && index === 1 ? 12 : 6;
+  return count === 2 && index === 1 ? 14 : 7;
 }
 
 const esc = (v: unknown) =>
@@ -41,6 +42,20 @@ tr.we td{background:#F8F6F1}input,select,textarea,button{font:inherit}button{cur
 textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,monospace}
 .inline{display:inline}.muted{color:#5B616B}.warn{color:#9A3412;font-weight:600}.error{background:#FEE2E2;border-color:#FCA5A5}
 ol li{padding:4px 0}
+*,*::before,*::after{box-sizing:border-box}input,select,textarea{max-width:100%}
+.lbl{display:none}.hours{white-space:nowrap}.foods{list-style:none;padding-left:0;counter-reset:n}.foods li{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.foods li::before{counter-increment:n;content:counter(n) ".";min-width:1.4em;color:#5B616B}.foods li a{margin-right:6px}
+/* Phones: stacked schedule days, bigger tap targets. */
+@media (max-width:640px){
+main{padding:16px 12px}.card{padding:12px 14px}h2{margin-top:20px}nav{padding:0 12px;gap:4px}nav a{padding:14px 10px}
+input,select,button{min-height:44px;font-size:16px}input[type=checkbox]{min-height:0;width:22px;height:22px}
+.sched thead{display:none}.sched,.sched tbody{display:block}
+.sched tr.we{background:#F8F6F1}.sched tr.we td{background:none}.sched tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:12px 4px;border-bottom:1px solid #E2DED5}
+.sched td{display:block;padding:0;border:0}.sched td:first-child{grid-column:1/-1;font-weight:600}
+.sched td.hours{grid-column:1/-1;order:3}.sched select{width:100%}.sched .hours input{width:calc(50% - 14px)}
+.lbl{display:block;font-size:13px;color:#5B616B;margin-bottom:2px}
+.foods li{padding:8px 0;border-bottom:1px solid #EEEBE4}.foods li a{margin-right:auto}ul li{padding:6px 0}.foods button{min-width:44px}
+.new{display:flex;flex-wrap:wrap;gap:8px}.new input{flex:1 1 180px}
+}
 </style></head>
 <body><nav><a href="/admin/schedule">Horaire</a><a href="/admin/foods">Aliments</a></nav>
 <main><h1>${esc(title)}</h1>${body}</main></body></html>`;
@@ -66,9 +81,9 @@ function schedulePage(db: DatabaseSync, q: URLSearchParams): Reply {
     const sc = (school.get(d) as Row | undefined)?.status ?? '';
     return `<tr${isWeekend(d) ? ' class="we"' : ''}${d === today() ? ' style="font-weight:700"' : ''}>
 <td>${esc(dayLabel(d))}</td>
-<td><select name="type_${d}" aria-label="Quart, ${esc(dayLabel(d))}">${options(SHIFTS, s.type)}</select></td>
-<td><input type="time" name="start_${d}" value="${esc(s.start_time)}" aria-label="Début"> – <input type="time" name="end_${d}" value="${esc(s.end_time)}" aria-label="Fin"></td>
-<td><select name="school_${d}" aria-label="École, ${esc(dayLabel(d))}">${options(SCHOOL, sc)}</select></td></tr>`;
+<td><span class="lbl" aria-hidden="true">Quart</span><select name="type_${d}" aria-label="Quart, ${esc(dayLabel(d))}">${options(SHIFTS, s.type)}</select></td>
+<td class="hours"><span class="lbl" aria-hidden="true">Heures</span><input type="time" name="start_${d}" value="${esc(s.start_time)}" aria-label="Début"> – <input type="time" name="end_${d}" value="${esc(s.end_time)}" aria-label="Fin"></td>
+<td><span class="lbl" aria-hidden="true">École</span><select name="school_${d}" aria-label="École, ${esc(dayLabel(d))}">${options(SCHOOL, sc)}</select></td></tr>`;
   }).join('');
   return page('Horaire', `
 <p><a href="/admin/schedule?from=${addDays(from, -WEEKS * 7)}">← ${WEEKS} semaines plus tôt</a> ·
@@ -77,7 +92,7 @@ function schedulePage(db: DatabaseSync, q: URLSearchParams): Reply {
 <form method="post" action="/admin/schedule" class="card">
 <input type="hidden" name="from" value="${from}">
 <p class="muted">Heures vides : 7 h – 15 h pour un quart de jour, 23 h – 7 h pour un quart de nuit.</p>
-<table><thead><tr><th>Jour</th><th>Quart</th><th>Heures</th><th>École</th></tr></thead><tbody>${rows}</tbody></table>
+<table class="sched"><thead><tr><th>Jour</th><th>Quart</th><th>Heures</th><th>École</th></tr></thead><tbody>${rows}</tbody></table>
 <p><button type="submit">Enregistrer</button></p></form>`);
 }
 
@@ -159,7 +174,7 @@ function foodsPage(db: DatabaseSync): Reply {
  ${button(m.id, 'move', c.id, '↓', '<input type="hidden" name="dir" value="down">')}
  ${button(m.id, 'remove', c.id, 'Retirer')}</li>`).join('');
     return `<div class="card"><h2 style="margin-top:0">${esc(m.name)}</h2>
-${cats.length ? `<ol>${items}</ol>` : '<p class="muted">Aucun aliment.</p>'}
+${cats.length ? `<ol class="foods">${items}</ol>` : '<p class="muted">Aucun aliment.</p>'}
 ${cats.length > max ? `<p class="warn">Seuls les ${max} premiers s’affichent sur la tablette.</p>` : ''}
 ${addable.length ? `<form method="post" action="/admin/meals/${esc(m.id)}/add"><select name="category" aria-label="Aliment à ajouter">${options(addable.map((c) => [String(c.id), String(c.name)]), null)}</select> <button type="submit">Ajouter</button></form>` : ''}
 </div>`;
@@ -168,7 +183,7 @@ ${addable.length ? `<form method="post" action="/admin/meals/${esc(m.id)}/add"><
   return page('Aliments', `${mealCards}
 <div class="card"><h2 style="margin-top:0">Tous les aliments</h2>
 <ul>${active.map((c) => `<li><a href="/admin/foods/${esc(c.id)}">${esc(c.name)}</a></li>`).join('')}</ul>
-<form method="post" action="/admin/foods"><label>Nouvel aliment <input name="name" required></label> <button type="submit">Créer</button></form>
+<form method="post" action="/admin/foods" class="new"><label for="new-food">Nouvel aliment</label> <input id="new-food" name="name" required> <button type="submit">Créer</button></form>
 ${inactive.length ? `<h2>Désactivés</h2><p class="muted">Ils restent dans l’historique.</p><ul>${inactive.map((c) => `<li><a href="/admin/foods/${esc(c.id)}">${esc(c.name)}</a></li>`).join('')}</ul>` : ''}
 </div>`);
 }
@@ -195,7 +210,7 @@ function foodPage(db: DatabaseSync, id: string, error?: string, draft?: { name: 
 ${error ? `<p class="card error">${esc(error)}</p>` : ''}
 ${active ? '' : '<p class="card warn">Désactivé : n’apparaît plus sur la tablette, sauf dans l’historique.</p>'}
 <form method="post" action="/admin/foods/${esc(id)}" class="card">
-<p><label>Nom<br><input name="name" value="${esc(draft?.name ?? cat.name)}" required size="40"></label></p>
+<p><label>Nom<br><input name="name" value="${esc(draft?.name ?? cat.name)}" required size="40" style="width:100%;max-width:28em"></label></p>
 <p>Repas : ${meals.map((m) => `<label><input type="checkbox" name="meal" value="${esc(m.id)}"${inMeal.has(m.id) ? ' checked' : ''}> ${esc(m.name)}</label>`).join(' ')}</p>
 <p><label for="sections">Détails</label><br>
 <span class="muted">Chaque section commence par « ## Titre ». Ensuite, des lignes « - élément » pour une liste, ou du texte pour un paragraphe.</span>

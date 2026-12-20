@@ -38,7 +38,7 @@ sudo ./scripts/api-service.sh uninstall   # keeps data/ and the log
 Open `http://<mac-mini>:8080/admin` from the laptop. French, plain HTML forms, no login (home network only).
 
 - **Horaire:** 4 weeks at a time, starting on a Sunday (like the family's paper calendars). Per day: the daughter's shift (Congé, Jour, Nuit, Vacances) with hours, and the grand-daughter's school day. Empty hours default to 07:00–15:00 for a day shift and 23:00–07:00 for a night shift. School « Auto » means school on weekdays and weekend on Saturday and Sunday, so only the exceptions need entering (pedagogical days, school holidays).
-- **Aliments:** the categories each meal offers, in display order (↑ ↓, Retirer, Ajouter), with a warning past what the tablet shows (6, or 12 for Dîner/Souper). Each category has a name, the meals that offer it and its detail sections, written as text:
+- **Aliments:** the categories each meal offers, in display order (↑ ↓, Retirer, Ajouter), with a warning past what the tablet shows (7, or 14 for Dîner/Souper). Each category has a name, the meals that offer it and its detail sections, written as text:
 
   ```
   ## Ce qui compte
@@ -56,7 +56,7 @@ Open `http://<mac-mini>:8080/admin` from the laptop. French, plain HTML forms, n
 
 - Runs on the Mac mini, home LAN only, no authentication. Give the Mac mini a fixed IP (DHCP reservation) so `api.url` in `settings.json` stays valid.
 - SQLite for everything entered by hand: food categories and their details, intake log, shifts, pedagogical days.
-- **Admin web page** (served by the same server, used from the laptop): enter the daughter's shifts, pedagogical days, food categories per meal and their detail sections. Admin routes are separate from the device endpoints below and can change freely.
+- **Admin web page** (served by the same server, used from the laptop or a phone; below 640 px wide each schedule day stacks and buttons grow to 44 px): enter the daughter's shifts, pedagogical days, food categories per meal and their detail sections. Admin routes are separate from the device endpoints below and can change freely.
 - **Weather:** the server fetches Environment Canada's city page for **Gatineau, QC** (`https://api.weather.gc.ca/collections/citypageweather-realtime/items/qc-126?f=json`) at startup and every 30 minutes, keeps the latest in memory, and maps Environment Canada's icon codes (0–48) to the `weather.icon` values below. If a fetch fails, the previous forecast is kept. The device never calls Environment Canada.
 - Intake is one log per household: no person field anywhere.
 
@@ -66,7 +66,7 @@ Open `http://<mac-mini>:8080/admin` from the laptop. French, plain HTML forms, n
 - Text the screen shows (names, details) comes ready to display in French. Things the firmware styles (weather icon, shift type, school status) come as enums, so the firmware picks the label, colour and icon.
 - Ids are stable strings. A category that is removed keeps its id in old intake records, so history still shows it.
 - Two meals: Déjeuner (`dejeuner`) and Dîner/Souper (`diner-souper`). Until December 2026 there were three (`dejeuner`, `diner`, `souper`); the server merges Dîner and Souper into Dîner/Souper when it opens an older database (foods and logged boxes move over).
-- Lists are short by design: at most 6 categories per meal, 12 for the second of 2 meals (its card on Accueil is 2 columns wide). The firmware shows the first 6 or 12 if there are more.
+- Lists are short by design: at most 7 categories per meal, 14 for the second of 2 meals (its card on Accueil is 2 columns wide). The firmware shows the first 7 or 14 if there are more.
 
 ## Endpoints
 
