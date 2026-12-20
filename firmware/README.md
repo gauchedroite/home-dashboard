@@ -22,9 +22,11 @@ Works over SSH: build, flash and the serial monitor need no display on the Mac.
 
 ### Status
 
-[main/main.c](main/main.c) only checks the whole chain: it mounts the microSD card, starts the display and shows "home-dashboard" and whether `settings.json` was found. It has not been built yet: the first build on the Mac may need small fixes to the board support package calls.
+[main/main.c](main/main.c) mounts the microSD card, loads the settings ([main/settings.c](main/settings.c)), applies the brightness and time zone, and shows whether `settings.json` was read along with the Wi-Fi network and API URL. Saving settings is not written yet (it comes with the Paramètres screen).
 
-Next steps, in order: settings.json loading, Wi-Fi through the ESP32-C6 (`esp_wifi_remote` / `esp_hosted`), SNTP clock, `/dashboard` fetch, the Accueil screen, fr-CA fonts with accents (`lv_font_conv`, see [DESIGN.md](DESIGN.md)).
+The board support package logs "Long filenames on SD card are disabled" at every boot: it tests a setting ESP-IDF 5.5 no longer has. Long names are on (`CONFIG_FATFS_LFN_HEAP` in sdkconfig.defaults).
+
+Next steps, in order: Wi-Fi through the ESP32-C6 (`esp_wifi_remote` / `esp_hosted`), SNTP clock, `/dashboard` fetch, the Accueil screen, fr-CA fonts with accents (`lv_font_conv`, see [DESIGN.md](DESIGN.md)).
 
 ## Settings (microSD)
 
