@@ -22,11 +22,11 @@ Works over SSH: build, flash and the serial monitor need no display on the Mac.
 
 ### Status
 
-[main/main.c](main/main.c) mounts the microSD card, loads the settings ([main/settings.c](main/settings.c)), applies the brightness and time zone, joins Wi-Fi ([main/wifi.c](main/wifi.c)), sets the clock ([main/clock.c](main/clock.c)) and shows Accueil ([main/ui_home.c](main/ui_home.c)) with the data from the API ([main/api.c](main/api.c)). Horaire ([main/ui_schedule.c](main/ui_schedule.c)) shows this week and next, Détails ([main/ui_details.c](main/ui_details.c)) one food's information. Paramètres ([main/ui_settings.c](main/ui_settings.c)) changes the settings, saves them to the card and applies them without a restart.
+[main/main.c](main/main.c) mounts the microSD card, loads the settings ([main/settings.c](main/settings.c)), applies the brightness and time zone, joins Wi-Fi ([main/wifi.c](main/wifi.c)), sets the clock ([main/clock.c](main/clock.c)) and shows Accueil ([main/ui_home.c](main/ui_home.c)) with the data from the API ([main/api.c](main/api.c)). Horaire ([main/ui_schedule.c](main/ui_schedule.c)) shows this week and next, Détails ([main/ui_details.c](main/ui_details.c)) one food's information, Historique ([main/ui_history.c](main/ui_history.c)) the last 7 days per meal. Paramètres ([main/ui_settings.c](main/ui_settings.c)) changes the settings, saves them to the card and applies them without a restart.
 
 The board support package logs "Long filenames on SD card are disabled" at every boot: it tests a setting ESP-IDF 5.5 no longer has. Long names are on (`CONFIG_FATFS_LFN_HEAP` in sdkconfig.defaults).
 
-Next step: Historique (its button on Accueil is drawn but does nothing yet).
+Every screen of the mockup is done. Still open: the dark theme, audio (volume, tap sound), the 1–6 button bar, and the 6-key keyboard (not decided).
 
 ### Wi-Fi
 
@@ -55,7 +55,8 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 - The banner shows one cause, in this order: a settings problem (no card, no or bad `settings.json`, no `api.url`), the Wi-Fi state, then « Serveur injoignable »; then how old the data is, and whether changes are waiting.
 - LVGL's own memory pool is 512 KB in PSRAM ([config/lv_attr.h](config/lv_attr.h), included from LVGL's headers through `CONFIG_LV_ATTRIBUTE_CUSTOM_INCLUDE`). It was 64 KB of internal RAM, which Accueil alone filled: a full pool fails silently, and a large glyph that can't get its buffer is drawn only in part (the weather icon once showed its top third). The repeated parts still use shared `lv_style_t`s, as DESIGN.md asks. The boot log prints the pool use after Accueil is built: 8% today.
 - The header's date, shift and weather area opens Horaire; a category's name (the whole row left of its box) opens Détails.
-- Not done: the Historique button; the 1–6 button bar (the 6-key keyboard is not decided).
+- The Historique button opens Historique.
+- Not done: the 1–6 button bar (the 6-key keyboard is not decided).
 
 ### Horaire
 
@@ -69,6 +70,13 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 - Sections ([main/category.c](main/category.c)): `text` is a paragraph; `items` show as chips when all are 24 characters or fewer (characters, not bytes), otherwise as a bulleted list. At most 8 sections of 12 items are kept.
 - Data: `GET /categories/{id}?date=<the day Accueil shows>`, fetched when Détails opens, from its own task (not the API task), so a slow server never holds up Accueil. Not cached: offline it says « Détails indisponibles : serveur injoignable ».
 - The box works like Accueil's (same queue, sent at once, works offline). A tick shows on the day's tile at once; 1.5 s after any change the details are fetched again, since the server counts a day as logged if the category was ticked at any meal.
+- Left open for 5 minutes without a touch, it goes back to Accueil.
+
+### Historique
+
+- Layout from the mockup: header (Retour, « Historique », ‹ « 14 au 20 décembre » ›), then one table per meal: the meal's colour on the left, a row per category, a column per day (« Aujourd’hui » for today), ✓ in a 24 px teal circle or a grey –. › stops at the week ending today. Many categories scroll.
+- Data: `GET /history?to=<day>&days=7` ([main/history.c](main/history.c)), fetched when the screen opens or the week changes, from its own task. Rows: the categories each meal offers, then removed ones logged that week (at most 12 per meal). Boxes not yet sent show once the queue goes out (opening Historique sends it).
+- The week ending today is saved to `cache/history.json` and shown offline under « Hors ligne · dernier historique reçu »; older weeks need the server.
 - Left open for 5 minutes without a touch, it goes back to Accueil.
 
 ### Paramètres

@@ -59,7 +59,7 @@ static dash_icon_t read_icon(const cJSON *obj)
     return DASH_ICON_UNKNOWN;
 }
 
-static uint32_t read_color(const cJSON *obj)
+uint32_t dash_read_color(const cJSON *obj)
 {
     char text[8];
     if (copy_text(obj, "color", text, sizeof(text)) && text[0] == '#' && strlen(text) == 7) {
@@ -132,7 +132,7 @@ static void read_meals(const cJSON *meals, dashboard_t *d)
             continue;
         }
         copy_text(m, "name", meal->name, sizeof(meal->name));
-        meal->color = read_color(m);
+        meal->color = dash_read_color(m);
 
         const cJSON *c;
         cJSON_ArrayForEach(c, cJSON_GetObjectItemCaseSensitive(m, "categories")) {

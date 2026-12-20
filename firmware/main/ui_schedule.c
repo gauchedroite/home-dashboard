@@ -85,27 +85,12 @@ static void fill_school(cell_ui_t *c, const schedule_day_t *d)
     if (s) lv_obj_set_style_bg_color(c->school, lv_color_hex(s->bg), 0);
 }
 
-// Today from the server, else from the clock once it is set.
-static void get_today(char today[11], const char *server_today)
-{
-    if (server_today[0]) {
-        strcpy(today, server_today);
-        return;
-    }
-    today[0] = '\0';
-    if (!clock_is_set()) return;
-    time_t now = time(NULL);
-    struct tm t;
-    localtime_r(&now, &t);
-    strftime(today, 11, "%Y-%m-%d", &t);
-}
-
 static void fill(void)
 {
     api_status_t status;
     char server_today[11], today[11];
     api_get_schedule(&s_shown, &status, server_today);
-    get_today(today, server_today);
+    ui_today(today);
 
     const schedule_t *s = &s_shown;
     bool has = s->n_days > 0;

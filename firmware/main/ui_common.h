@@ -36,6 +36,10 @@ lv_obj_t *ui_label(lv_obj_t *parent, const lv_font_t *font, uint32_t color);
 
 void ui_show(lv_obj_t *o, bool visible);
 
+// Today as YYYY-MM-DD: the server's (it decides what "today" is for the data), else the
+// clock's once set, else "".
+void ui_today(char out[11]);
+
 // A screen like Accueil's: ground colour, fr-CA font, a column. Not loaded.
 lv_obj_t *ui_screen(void);
 

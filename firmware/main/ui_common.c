@@ -1,5 +1,8 @@
 #include "ui_common.h"
 
+#include <time.h>
+#include "api.h"
+#include "clock.h"
 #include "fonts.h"
 
 lv_obj_t *ui_box(lv_obj_t *parent)
@@ -75,4 +78,14 @@ lv_obj_t *ui_header(lv_obj_t *scr, const char *title, lv_event_cb_t back, lv_obj
     lv_label_set_text(t, title);
     if (title_out) *title_out = t;
     return h;
+}
+
+void ui_today(char out[11])
+{
+    api_today(out);
+    if (out[0] || !clock_is_set()) return;
+    time_t now = time(NULL);
+    struct tm t;
+    localtime_r(&now, &t);
+    strftime(out, 11, "%Y-%m-%d", &t);
 }

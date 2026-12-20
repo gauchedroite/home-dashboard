@@ -91,3 +91,6 @@ dash_shift_t dash_read_shift(const struct cJSON *shift, char start[6], char end[
 // Copies a JSON string, cut on a UTF-8 character boundary if it does not fit. False when
 // item is not a string (out is then "").
 bool dash_copy_string(const struct cJSON *item, char *out, size_t size);
+
+// obj's "color" ("#RRGGBB") as 0xRRGGBB; a neutral grey when missing or malformed.
+uint32_t dash_read_color(const struct cJSON *obj);

@@ -15,6 +15,7 @@
 #include "settings.h"
 #include "ui_common.h"
 #include "ui_details.h"
+#include "ui_history.h"
 #include "ui_schedule.h"
 #include "ui_settings.h"
 
@@ -75,6 +76,11 @@ static void on_details(lv_event_t *e)
 static void on_schedule(lv_event_t *e)
 {
     ui_schedule_open();
+}
+
+static void on_history(lv_event_t *e)
+{
+    ui_history_open();
 }
 
 static void on_settings(lv_event_t *e)
@@ -244,7 +250,7 @@ static void build_header(lv_obj_t *scr)
     ui_flex(buttons, LV_FLEX_FLOW_ROW, 12, LV_FLEX_ALIGN_CENTER);
     ui.btn_prev = nav_button(buttons, ICON_PREV, on_prev);
     ui.btn_next = nav_button(buttons, ICON_NEXT, on_next);
-    nav_button(buttons, ICON_HISTORY, NULL);  // Historique: not written yet
+    nav_button(buttons, ICON_HISTORY, on_history);
     nav_button(buttons, ICON_SETTINGS, on_settings);
 }
 

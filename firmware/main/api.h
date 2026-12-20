@@ -10,6 +10,7 @@
 #include <time.h>
 #include "dashboard.h"
 #include "category.h"
+#include "history.h"
 #include "schedule.h"
 
 typedef enum {
@@ -37,6 +38,15 @@ void api_set_refresh(int minutes);
 // Détails: GET /categories/{id}?date=, outside the API task. Blocks up to 10 s. False
 // when there is no server, no answer, or not a valid response.
 bool api_fetch_category(const char *category_id, const char *date, category_t *out);
+
+// The server's today (YYYY-MM-DD), learned from /dashboard; "" until a fetch succeeds.
+void api_today(char out[11]);
+
+// Historique: GET /history for the 7 days ending on `to`, outside the API task. Blocks
+// up to 10 s. The current week is saved to cache/history.json and read back from there
+// when the server can't be reached: API_ONLINE (fetched), API_OFFLINE (from the card),
+// API_NO_DATA (neither).
+api_status_t api_fetch_history(const char *to, history_t *out);
 
 // "Tester la connexion": GET <base_url>/dashboard once, outside the API task. Blocks up
 // to 10 s. Returns the HTTP status (-1: no answer) and sets *ms to the time taken.

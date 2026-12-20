@@ -18,6 +18,7 @@
 #include "freertos/task.h"
 #include "fr_format.h"
 #include "category.h"
+#include "history.h"
 #include "intake.h"
 
 static const char *TAG = "api";
@@ -30,6 +31,8 @@ static const char *TAG = "api";
 #define CACHE_TMP CACHE_DIR "/dashboard.tmp"
 #define SCHED_FILE CACHE_DIR "/schedule.json"
 #define SCHED_TMP CACHE_DIR "/schedule.tmp"
+#define HIST_FILE CACHE_DIR "/history.json"
+#define HIST_TMP CACHE_DIR "/history.tmp"
 
 static char s_base[128];          // the API task's copy, taken at the start of each pass
 static char s_base_next[128];     // set by api_set_server(); guarded by s_lock
@@ -156,12 +159,12 @@ static bool send_pending(void)
     return true;
 }
 
-// Writes s_body to a new file then swaps it in, so a power cut never leaves half a file.
+// Writes buf to a new file then swaps it in, so a power cut never leaves half a file.
 // Skipped when the body is the same as the cached one (saves card writes).
-static void save_file(const char *file, const char *tmp, uint32_t *saved_crc, int len)
+static void save_file(const char *file, const char *tmp, uint32_t *saved_crc, const char *buf, int len)
 {
     if (!s_card) return;
-    uint32_t crc = esp_rom_crc32_le(0, (const uint8_t *)s_body, len);
+    uint32_t crc = esp_rom_crc32_le(0, (const uint8_t *)buf, len);
     if (crc == *saved_crc) return;
 
     if (mkdir(CACHE_DIR, 0775) != 0 && errno != EEXIST) {
@@ -173,7 +176,7 @@ static void save_file(const char *file, const char *tmp, uint32_t *saved_crc, in
         ESP_LOGW(TAG, "can't write %s", tmp);
         return;
     }
-    bool ok = fwrite(s_body, 1, len, f) == (size_t)len;
+    bool ok = fwrite(buf, 1, len, f) == (size_t)len;
     ok = (fclose(f) == 0) && ok;
     if (ok) {
         remove(file); // FAT can't rename over an existing file
@@ -183,17 +186,21 @@ static void save_file(const char *file, const char *tmp, uint32_t *saved_crc, in
     else ESP_LOGW(TAG, "can't save %s", file);
 }
 
-static void save_cache(int len) { save_file(CACHE_FILE, CACHE_TMP, &s_cache_crc, len); }
+static void save_cache(int len) { save_file(CACHE_FILE, CACHE_TMP, &s_cache_crc, s_body, len); }
 
-// Reads a cached file into s_body. Returns its length, 0 if missing or too big.
-static int read_file(const char *file)
+// Reads a cached file into buf (cap bytes). Returns its length, 0 if missing or too big.
+static int read_file_into(const char *file, char *buf, int cap)
 {
     FILE *f = fopen(file, "rb");
     if (!f) return 0;
-    size_t len = fread(s_body, 1, MAX_BODY, f);
+    size_t len = fread(buf, 1, cap - 1, f);
     fclose(f);
-    return len < MAX_BODY ? (int)len : 0;
+    if (len == 0 || len >= (size_t)cap - 1) return 0;
+    buf[len] = '\0';
+    return (int)len;
 }
+
+static int read_file(const char *file) { return read_file_into(file, s_body, MAX_BODY + 1); }
 
 static void load_schedule_cache(void)
 {
@@ -228,7 +235,7 @@ static bool fetch_schedule(void)
     s_sched = s_sched_parsed;
     s_sched_status = API_ONLINE;
     xSemaphoreGive(s_lock);
-    save_file(SCHED_FILE, SCHED_TMP, &s_sched_crc, len);
+    save_file(SCHED_FILE, SCHED_TMP, &s_sched_crc, s_body, len);
     return true;
 }
 
@@ -430,4 +437,52 @@ bool api_fetch_category(const char *category_id, const char *date, category_t *o
     if (status > 0 && status != 200) ESP_LOGW(TAG, "%s: HTTP %d", url, status);
     free(buf);
     return ok;
+}
+
+void api_today(char out[11])
+{
+    out[0] = '\0';
+    if (!s_lock) return;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    strcpy(out, s_today);
+    xSemaphoreGive(s_lock);
+}
+
+api_status_t api_fetch_history(const char *to, history_t *out)
+{
+    static uint32_t s_hist_crc; // only one Historique fetch runs at a time
+    char base[sizeof(s_base_next)], today[sizeof(s_today)];
+    if (!s_lock) return API_NO_DATA;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    strcpy(base, s_base_next);
+    strcpy(today, s_today);
+    xSemaphoreGive(s_lock);
+    bool this_week = today[0] && !strcmp(to, today); // the one week kept on the card
+
+    const int cap = 32 * 1024;
+    char *buf = heap_caps_malloc(cap, MALLOC_CAP_SPIRAM);
+    if (!buf) return API_NO_DATA;
+    api_status_t result = API_NO_DATA;
+    if (base[0]) {
+        char url[256];
+        snprintf(url, sizeof(url), "%s/history?days=%d&to=", base, HIST_DAYS);
+        append_encoded(url, sizeof(url), to);
+        int len = 0;
+        int status = request_into(HTTP_METHOD_GET, url, NULL, buf, cap, &len);
+        if (status == 200 && history_parse(buf, len, out)) {
+            if (this_week) save_file(HIST_FILE, HIST_TMP, &s_hist_crc, buf, len);
+            result = API_ONLINE;
+        } else if (status > 0) {
+            ESP_LOGW(TAG, "%s: HTTP %d", url, status);
+        }
+    }
+    if (result == API_NO_DATA && (this_week || !today[0]) && s_card) {
+        // Offline: the card's copy, if it is the week asked for.
+        int len = read_file_into(HIST_FILE, buf, cap);
+        if (len && history_parse(buf, len, out) && !strcmp(out->dates[HIST_DAYS - 1], to)) {
+            result = API_OFFLINE;
+        }
+    }
+    free(buf);
+    return result;
 }
