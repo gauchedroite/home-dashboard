@@ -33,3 +33,16 @@ done
 for size in 24 26 28; do
     gen "font_fr_bold_$size" "$size" Montserrat-Bold.ttf
 done
+
+# Icon-only fonts (FontAwesome 5 Solid), drawn in the text colour. Codes: include/fonts.h.
+icons() { # name size codes
+    echo "$1"
+    $CONV --no-compress --no-prefilter --bpp 4 --size "$2" --format lvgl \
+        --force-fast-kern-format --lv-include lvgl.h \
+        --font source/FontAwesome5-Solid+Brands+Regular.woff -r "$3" -o "src/$1.c"
+}
+# Weather, one per weather.icon value: sun, cloud-sun, cloud, cloud-rain, snowflake,
+# cloud-meatball (sleet), bolt (storm), smog (fog), thermometer-half (unknown).
+icons font_weather_56 56 0xF185,0xF6C4,0xF0C2,0xF73D,0xF2DC,0xF73B,0xF0E7,0xF75F,0xF2C9
+# Accueil header buttons: chevron-left, chevron-right, chart-bar (Historique), sliders-h (Paramètres).
+icons font_icons_28 28 0xF053,0xF054,0xF080,0xF1DE

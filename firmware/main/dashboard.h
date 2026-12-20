@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 #define DASH_MAX_FORECAST 5
-#define DASH_MAX_MEALS 4      // the API sends 3
+#define DASH_MAX_MEALS 3      // the API sends 3; Accueil has 3 columns
 #define DASH_MAX_CATEGORIES 6 // "the firmware shows the first 6"
 #define DASH_ID_SIZE 48
 #define DASH_NAME_SIZE 64

@@ -22,11 +22,11 @@ Works over SSH: build, flash and the serial monitor need no display on the Mac.
 
 ### Status
 
-[main/main.c](main/main.c) mounts the microSD card, loads the settings ([main/settings.c](main/settings.c)), applies the brightness and time zone, shows whether `settings.json` was read and the API URL, then joins Wi-Fi ([main/wifi.c](main/wifi.c)) and shows its state, and shows the time and date once SNTP has set the clock ([main/clock.c](main/clock.c)). It fetches `/dashboard` ([main/api.c](main/api.c), parsed by [main/dashboard.c](main/dashboard.c)) and shows a one-line summary; the Accueil screen will replace this test screen. Saving settings is not written yet (it comes with the Paramètres screen).
+[main/main.c](main/main.c) mounts the microSD card, loads the settings ([main/settings.c](main/settings.c)), applies the brightness and time zone, joins Wi-Fi ([main/wifi.c](main/wifi.c)), sets the clock ([main/clock.c](main/clock.c)) and shows Accueil ([main/ui_home.c](main/ui_home.c)) with the data from the API ([main/api.c](main/api.c)). Saving settings is not written yet (it comes with the Paramètres screen).
 
 The board support package logs "Long filenames on SD card are disabled" at every boot: it tests a setting ESP-IDF 5.5 no longer has. Long names are on (`CONFIG_FATFS_LFN_HEAP` in sdkconfig.defaults).
 
-Next steps, in order: the Accueil screen.
+Next steps, in order: Horaire, Détails, Historique and Paramètres (their buttons on Accueil are drawn but do nothing yet).
 
 ### Wi-Fi
 
@@ -45,11 +45,22 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 - Text comes from [main/fr_format.c](main/fr_format.c): « 14 h 05 » (24 h) or « 2 h 05 p.m. » (12 h), « Samedi 19 décembre », « Lundi 1er décembre ».
 - Not used yet: the Tab5's RX8130CE real-time clock (battery-backed). The BSP has no driver for it; reading it at boot would give the time before Wi-Fi is up, or without Wi-Fi.
 
+### Accueil
+
+- Layout from [DESIGN.md](DESIGN.md) and the mockup: header (date, shift or « JOUR PASSÉ », weather and the next 2 days, ‹ › Historique Paramètres), offline banner, 3 meal cards of up to 6 rows.
+- Weather icons are FontAwesome glyphs in `font_weather_56` (one per `weather.icon`, codes in `components/fonts/include/fonts.h`), drawn white like the mockup's line icons.
+- A checkbox changes on screen at once and goes into the queue (see Offline). The API task sends the queue before each fetch, so a fetch never brings back the old value; pending changes are also laid over any fetched or cached day.
+- ‹ › fetch `/dashboard?date=`; › is disabled on today. A past day left alone for 5 minutes goes back to today. Just after midnight (once the clock is set) today is fetched again.
+- The banner shows one cause, in this order: a settings problem (no card, no or bad `settings.json`, no `api.url`), the Wi-Fi state, then « Serveur injoignable »; then how old the data is, and whether changes are waiting.
+- LVGL's own pool is 64 KB of internal RAM. Styles set on one object (`lv_obj_set_style_*`) each take pool memory, so the repeated parts (cards, rows, checkboxes) use shared `lv_style_t`s, as DESIGN.md asks. A full pool fails silently: a large glyph that can't get its buffer is drawn only in part (the weather icon once showed its top third). The boot log prints the pool use after Accueil is built: 67% used today.
+- Not done: Horaire (header area), Détails (category names), Historique and Paramètres buttons; the 1–6 button bar (the 6-key keyboard is not decided).
+
 ### Dashboard fetch
 
 - `GET {api.url}/dashboard` (no `date`: the server's today) as soon as Wi-Fi has an address, then every `api.refresh_minutes`. After a failure it retries every minute (or at the refresh rate if shorter).
 - The response is parsed into fixed-size structs (`dashboard_t`): unknown enum values become `UNKNOWN`, `null` temperatures `DASH_NONE`, long names are cut on a UTF-8 character boundary. Ids must fit whole (47 bytes) or the item is skipped, since they are sent back in `PUT /intake`. Only the first 6 categories of a meal are kept.
 - Each good response is saved to `cache/dashboard.json` on the card (written to `dashboard.tmp`, then renamed; skipped when unchanged). At boot that copy is shown before Wi-Fi is up, marked offline until a fetch succeeds.
+- Internal RAM is tight: esp_hosted takes most of it before `app_main`, and adding about 8 KB of static buffers once made the idle task fail to allocate at boot (`assert failed: vApplicationGetIdleTaskMemory`). Large static buffers go to PSRAM with `EXT_RAM_BSS_ATTR` (`CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY`); the boot log prints the free internal RAM.
 - ESP-IDF's HTTP client logs a few `E` lines when the server refuses the connection: expected while the Mac mini is down.
 
 ### Fonts
@@ -93,4 +104,4 @@ Settings live in `settings.json` at the root of the microSD card. [settings.json
 ## Offline
 
 - The last `/dashboard`, `/schedule` and `/history` responses are cached on the SD card (`cache/`) and shown with « hors ligne » when the server can't be reached.
-- Checkbox changes are applied on screen at once and appended to `cache/queue.jsonl`. The queue is sent in order when the server is back; `PUT /intake` is idempotent, so resending is safe.
+- Checkbox changes are applied on screen at once and saved in `cache/queue.jsonl` (one JSON object per line, rewritten through a temporary file on each change; a second change to the same box replaces the first). The queue is sent in order when the server is back; `PUT /intake` is idempotent, so resending is safe. A 4xx answer (e.g. a category since removed) drops the change; no answer or a 5xx keeps it for the next try, every minute.
