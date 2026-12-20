@@ -35,8 +35,8 @@ const categories: [string, string, string][] = [
 
 const meals: Record<string, string[]> = {
   dejeuner: ['fruits', 'grains-entiers', 'produits-laitiers', 'proteines', 'noix-graines'],
-  diner: ['legumes', 'legumineuses', 'grains-entiers', 'proteines-maigres', 'fruits'],
-  souper: ['legumes', 'poisson', 'grains-entiers', 'legumes-verts', 'produits-laitiers'],
+  'diner-souper': ['legumes', 'legumineuses', 'grains-entiers', 'proteines-maigres', 'fruits', 'poisson',
+    'legumes-verts', 'produits-laitiers'],
 };
 
 const upsertCategory = db.prepare('INSERT OR REPLACE INTO categories (id, name, sections, active) VALUES (?, ?, ?, 1)');

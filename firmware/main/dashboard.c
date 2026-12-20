@@ -117,6 +117,11 @@ static void read_shift(const cJSON *s, dashboard_t *d)
     d->shift.type = dash_read_shift(s, d->shift.start, d->shift.end);
 }
 
+int dash_card_columns(int meal_index, int n_meals)
+{
+    return n_meals == 2 && meal_index == 1 ? 2 : 1;
+}
+
 static void read_meals(const cJSON *meals, dashboard_t *d)
 {
     const cJSON *m;
@@ -136,7 +141,7 @@ static void read_meals(const cJSON *meals, dashboard_t *d)
 
         const cJSON *c;
         cJSON_ArrayForEach(c, cJSON_GetObjectItemCaseSensitive(m, "categories")) {
-            if (meal->n_categories == DASH_MAX_CATEGORIES) break; // only 6 are shown
+            if (meal->n_categories == DASH_MAX_CATEGORIES) break; // cut again below
             dash_category_t *cat = &meal->categories[meal->n_categories];
             if (!copy_id(c, cat->id)) {
                 ESP_LOGW(TAG, "%s: category without a usable id skipped", meal->id);
@@ -147,6 +152,11 @@ static void read_meals(const cJSON *meals, dashboard_t *d)
             meal->n_categories++;
         }
         d->n_meals++;
+    }
+    // Only what each card shows, so the count « 3 / 5 » and the boxes agree.
+    for (int k = 0; k < d->n_meals; k++) {
+        int max = dash_card_columns(k, d->n_meals) * DASH_ROWS_PER_COLUMN;
+        if (d->meals[k].n_categories > max) d->meals[k].n_categories = max;
     }
 }
 

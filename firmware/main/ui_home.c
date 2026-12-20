@@ -23,7 +23,7 @@
 #define IDLE_BACK_TO_TODAY_MS (5 * 60 * 1000) // a past day left on screen goes back to today
 
 typedef struct {
-    lv_obj_t *card, *square, *name, *count;
+    lv_obj_t *card, *square, *name, *count, *rows_box;
     lv_obj_t *rows[DASH_MAX_CATEGORIES], *row_names[DASH_MAX_CATEGORIES], *checks[DASH_MAX_CATEGORIES];
 } meal_ui_t;
 
@@ -439,8 +439,13 @@ static void build_meals(lv_obj_t *scr)
         lv_label_set_long_mode(mu->name, LV_LABEL_LONG_MODE_DOTS);
         mu->count = ui_label(head, &font_fr_18, C_MUTED);
 
+        // The rows fill a column of 6, then the next (a 2-column card: Dîner/Souper).
+        mu->rows_box = ui_box(card);
+        lv_obj_set_size(mu->rows_box, LV_PCT(100), DASH_ROWS_PER_COLUMN * 64);
+        ui_flex(mu->rows_box, LV_FLEX_FLOW_COLUMN_WRAP, 0, LV_FLEX_ALIGN_START);
+
         for (int k = 0; k < DASH_MAX_CATEGORIES; k++) {
-            lv_obj_t *row = mu->rows[k] = styled_box(card, &st_row);
+            lv_obj_t *row = mu->rows[k] = styled_box(mu->rows_box, &st_row);
             // Name and chevron: open Détails.
             lv_obj_t *name_area = styled_box(row, &st_name_area);
             lv_obj_add_flag(name_area, LV_OBJ_FLAG_CLICKABLE);
@@ -605,6 +610,15 @@ static void fill_meals(void)
         ui_show(mu->card, shown);
         if (!shown) continue;
         const dash_meal_t *meal = &d->meals[m];
+        int columns = dash_card_columns(m, d->n_meals);
+        lv_obj_set_flex_grow(mu->card, columns);
+        for (int k = 0; k < DASH_MAX_CATEGORIES; k++) {
+            lv_obj_set_width(mu->rows[k], LV_PCT(100 / columns));
+            // A line between the two columns.
+            bool left = columns == 2 && k < DASH_ROWS_PER_COLUMN;
+            lv_obj_set_style_border_side(mu->rows[k],
+                                         left ? LV_BORDER_SIDE_BOTTOM | LV_BORDER_SIDE_RIGHT : LV_BORDER_SIDE_BOTTOM, 0);
+        }
         lv_obj_set_style_bg_color(mu->square, lv_color_hex(meal->color), 0);
         lv_label_set_text(mu->name, meal->name);
         update_count(m);

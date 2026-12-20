@@ -7,7 +7,7 @@
 #include "dashboard.h"
 
 #define HIST_DAYS 7
-#define HIST_MAX_ROWS 12 // offered categories plus removed ones logged that week
+#define HIST_MAX_ROWS 18 // offered categories (up to 12) plus removed ones logged that week
 
 typedef struct {
     char name[DASH_NAME_SIZE];

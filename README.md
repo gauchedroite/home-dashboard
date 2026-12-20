@@ -4,7 +4,7 @@ Family kitchen dashboard for the M5Stack **Tab5** (1280×720), built with **LVGL
 
 ## Screens
 
-- **Accueil** — header with the date and weather forecast; three meal lists (déjeuner, dîner, souper) of up to 6 food types each, with a checkbox to log intake; ‹ › to browse past days; optional 1–6 button bar (a small keyboard can replace it).
+- **Accueil** — header with the date and weather forecast; two meal lists, Déjeuner (up to 6 food types) and Dîner/Souper (up to 12, in 2 columns), with a checkbox to log intake; ‹ › to browse past days; optional 1–6 button bar (a small keyboard can replace it).
 - **Horaire** — tapping the header opens a 2-week calendar: work shifts (day / night), vacations and pedagogical days.
 - **Détails de l'aliment** — tapping a food type shows examples, health benefits and the last 7 days.
 - **Historique** — 7-day intake grid per meal.

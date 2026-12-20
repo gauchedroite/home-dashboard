@@ -14,7 +14,11 @@ const SCHOOL: [string, string][] = [
 ];
 const DEFAULT_HOURS: Record<string, [string, string]> = { day: ['07:00', '15:00'], night: ['23:00', '07:00'] };
 const WEEKS = 4;
-const MAX_PER_MEAL = 6;
+// How many foods the tablet shows per meal. Accueil has 3 columns of 6 rows; with 2
+// meals, the second spans 2 columns (12 rows). Same rule as the firmware's card_span().
+function maxPerMeal(index: number, count: number): number {
+  return count === 2 && index === 1 ? 12 : 6;
+}
 
 const esc = (v: unknown) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -144,17 +148,18 @@ function foodsPage(db: DatabaseSync): Reply {
   const button = (meal: unknown, action: string, cat: unknown, label: string, extra = '') =>
     `<form method="post" action="/admin/meals/${esc(meal)}/${action}" class="inline"><input type="hidden" name="category" value="${esc(cat)}">${extra}<button type="submit">${label}</button></form>`;
 
-  const mealCards = meals.map((m) => {
+  const mealCards = meals.map((m, index) => {
+    const max = maxPerMeal(index, meals.length);
     const cats = mealCategories(db, m.id as string);
     const offered = new Set(cats.map((c) => c.id));
     const addable = active.filter((c) => !offered.has(c.id));
-    const items = cats.map((c, i) => `<li${i >= MAX_PER_MEAL ? ' class="muted"' : ''}><a href="/admin/foods/${esc(c.id)}">${esc(c.name)}</a>
+    const items = cats.map((c, i) => `<li${i >= max ? ' class="muted"' : ''}><a href="/admin/foods/${esc(c.id)}">${esc(c.name)}</a>
  ${button(m.id, 'move', c.id, '↑', '<input type="hidden" name="dir" value="up">')}
  ${button(m.id, 'move', c.id, '↓', '<input type="hidden" name="dir" value="down">')}
  ${button(m.id, 'remove', c.id, 'Retirer')}</li>`).join('');
     return `<div class="card"><h2 style="margin-top:0">${esc(m.name)}</h2>
 ${cats.length ? `<ol>${items}</ol>` : '<p class="muted">Aucun aliment.</p>'}
-${cats.length > MAX_PER_MEAL ? `<p class="warn">Seuls les ${MAX_PER_MEAL} premiers s’affichent sur la tablette.</p>` : ''}
+${cats.length > max ? `<p class="warn">Seuls les ${max} premiers s’affichent sur la tablette.</p>` : ''}
 ${addable.length ? `<form method="post" action="/admin/meals/${esc(m.id)}/add"><select name="category" aria-label="Aliment à ajouter">${options(addable.map((c) => [String(c.id), String(c.name)]), null)}</select> <button type="submit">Ajouter</button></form>` : ''}
 </div>`;
   }).join('');

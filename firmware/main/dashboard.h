@@ -9,7 +9,8 @@
 
 #define DASH_MAX_FORECAST 5
 #define DASH_MAX_MEALS 3      // the API sends 3; Accueil has 3 columns
-#define DASH_MAX_CATEGORIES 6 // "the firmware shows the first 6"
+#define DASH_ROWS_PER_COLUMN 6
+#define DASH_MAX_CATEGORIES 12 // a 2-column card; see dash_card_columns()
 #define DASH_ID_SIZE 48
 #define DASH_NAME_SIZE 64
 #define DASH_TEXT_SIZE 96
@@ -47,6 +48,11 @@ typedef struct {
     char name[DASH_NAME_SIZE];
     bool checked;
 } dash_category_t;
+
+// Accueil's body has 3 columns: with 3 meals each gets one, with 2 meals the second
+// spans 2 (Dîner/Souper: 12 rows, in 2 columns of 6). Each column shows 6 categories;
+// the parser keeps only what the meal's card shows. Same rule as the admin's maxPerMeal().
+int dash_card_columns(int meal_index, int n_meals);
 
 typedef struct {
     char id[DASH_ID_SIZE];

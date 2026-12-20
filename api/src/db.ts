@@ -48,9 +48,8 @@ CREATE TABLE IF NOT EXISTS school_days (
 );
 
 INSERT OR IGNORE INTO meals (id, name, color, position) VALUES
-  ('dejeuner', 'Déjeuner', '#B45309', 1),
-  ('diner',    'Dîner',    '#0E6E63', 2),
-  ('souper',   'Souper',   '#4338CA', 3);
+  ('dejeuner',     'Déjeuner',     '#B45309', 1),
+  ('diner-souper', 'Dîner/Souper', '#0E6E63', 2);
 `;
 
 export function openDb(path: string): DatabaseSync {
@@ -58,5 +57,27 @@ export function openDb(path: string): DatabaseSync {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
   db.exec(SCHEMA);
+  mergeDinerSouper(db);
   return db;
+}
+
+// December 2026: Dîner and Souper became one meal, Dîner/Souper. Their foods (Dîner's
+// first, a food in both kept once) and logged boxes move to it; then they are deleted.
+// Does nothing once done.
+function mergeDinerSouper(db: DatabaseSync): void {
+  if (!db.prepare("SELECT 1 FROM meals WHERE id IN ('diner', 'souper')").get()) return;
+  db.exec(`
+    BEGIN;
+    INSERT OR IGNORE INTO meal_categories (meal_id, category_id, position)
+      SELECT 'diner-souper', category_id,
+             (SELECT COALESCE(MAX(position), 0) FROM meal_categories WHERE meal_id = 'diner-souper')
+             + ROW_NUMBER() OVER (ORDER BY meal_id = 'souper', position)
+      FROM meal_categories WHERE meal_id IN ('diner', 'souper');
+    INSERT OR IGNORE INTO intake (date, meal_id, category_id)
+      SELECT date, 'diner-souper', category_id FROM intake WHERE meal_id IN ('diner', 'souper');
+    DELETE FROM intake WHERE meal_id IN ('diner', 'souper');
+    DELETE FROM meal_categories WHERE meal_id IN ('diner', 'souper');
+    DELETE FROM meals WHERE id IN ('diner', 'souper');
+    COMMIT;
+  `);
 }

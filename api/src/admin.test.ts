@@ -38,7 +38,7 @@ test('a food created in admin shows on the dashboard and its details page', () =
   assert.deepEqual(created, { status: 303, location: '/admin/foods/legumes-verts' });
 
   assert.equal(admin('POST', '/admin/foods/legumes-verts', {
-    name: 'Légumes verts', meal: ['diner', 'souper'], sections: '## Exemples\n- Épinards\n- Kale',
+    name: 'Légumes verts', meal: ['diner-souper'], sections: '## Exemples\n- Épinards\n- Kale',
   }).status, 303);
   assert.deepEqual(api('/dashboard').meals[1].categories, [{ id: 'legumes-verts', name: 'Légumes verts', checked: false }]);
   assert.deepEqual(api('/categories/legumes-verts').sections, [{ title: 'Exemples', items: ['Épinards', 'Kale'] }]);
