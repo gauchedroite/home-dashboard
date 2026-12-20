@@ -22,11 +22,11 @@ Works over SSH: build, flash and the serial monitor need no display on the Mac.
 
 ### Status
 
-[main/main.c](main/main.c) mounts the microSD card, loads the settings ([main/settings.c](main/settings.c)), applies the brightness and time zone, shows whether `settings.json` was read and the API URL, then joins Wi-Fi ([main/wifi.c](main/wifi.c)) and shows its state, and shows the time and date once SNTP has set the clock ([main/clock.c](main/clock.c)). Saving settings is not written yet (it comes with the Paramètres screen).
+[main/main.c](main/main.c) mounts the microSD card, loads the settings ([main/settings.c](main/settings.c)), applies the brightness and time zone, shows whether `settings.json` was read and the API URL, then joins Wi-Fi ([main/wifi.c](main/wifi.c)) and shows its state, and shows the time and date once SNTP has set the clock ([main/clock.c](main/clock.c)). It fetches `/dashboard` ([main/api.c](main/api.c), parsed by [main/dashboard.c](main/dashboard.c)) and shows a one-line summary; the Accueil screen will replace this test screen. Saving settings is not written yet (it comes with the Paramètres screen).
 
 The board support package logs "Long filenames on SD card are disabled" at every boot: it tests a setting ESP-IDF 5.5 no longer has. Long names are on (`CONFIG_FATFS_LFN_HEAP` in sdkconfig.defaults).
 
-Next steps, in order: `/dashboard` fetch, the Accueil screen, fr-CA fonts with accents (`lv_font_conv`, see [DESIGN.md](DESIGN.md)).
+Next steps, in order: the Accueil screen, fr-CA fonts with accents (`lv_font_conv`, see [DESIGN.md](DESIGN.md)).
 
 ### Wi-Fi
 
@@ -44,6 +44,13 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 - The time zone is `time.timezone` from settings.json, applied at boot. Until the first sync the screen shows « -- h -- ».
 - Text comes from [main/fr_format.c](main/fr_format.c): « 14 h 05 » (24 h) or « 2 h 05 p.m. » (12 h), « Samedi 19 décembre », « Lundi 1er décembre ». Month names with accents (février, août, décembre) need the generated fonts: the built-in ones drop the accented letters.
 - Not used yet: the Tab5's RX8130CE real-time clock (battery-backed). The BSP has no driver for it; reading it at boot would give the time before Wi-Fi is up, or without Wi-Fi.
+
+### Dashboard fetch
+
+- `GET {api.url}/dashboard` (no `date`: the server's today) as soon as Wi-Fi has an address, then every `api.refresh_minutes`. After a failure it retries every minute (or at the refresh rate if shorter).
+- The response is parsed into fixed-size structs (`dashboard_t`): unknown enum values become `UNKNOWN`, `null` temperatures `DASH_NONE`, long names are cut on a UTF-8 character boundary. Ids must fit whole (47 bytes) or the item is skipped, since they are sent back in `PUT /intake`. Only the first 6 categories of a meal are kept.
+- Each good response is saved to `cache/dashboard.json` on the card (written to `dashboard.tmp`, then renamed; skipped when unchanged). At boot that copy is shown before Wi-Fi is up, marked offline until a fetch succeeds.
+- ESP-IDF's HTTP client logs a few `E` lines when the server refuses the connection: expected while the Mac mini is down.
 
 ## Settings (microSD)
 
