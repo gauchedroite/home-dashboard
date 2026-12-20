@@ -2,6 +2,22 @@
 
 Server the Tab5 gets all its data from. The firmware holds no content: weather, schedule, food categories, food details and the intake log all come from here.
 
+## Running it
+
+Needs Node.js 24 or newer (it runs the TypeScript directly and uses the built-in `node:sqlite`). No runtime dependencies.
+
+```sh
+npm install      # dev tools only (TypeScript, for `npm run check`)
+npm run seed     # optional: sample categories, shifts and intake
+npm start        # or `npm run dev` to restart on file changes
+npm test
+npm run check    # type check
+```
+
+Environment variables: `PORT` (default `8080`), `DB_PATH` (default `data/home-dashboard.db`).
+
+Not written yet: the Environment Canada fetch (`weather` is `null` for now), the admin web page, and the launchd setup on the Mac mini.
+
 ## Server
 
 - Runs on the Mac mini, home LAN only, no authentication. Give the Mac mini a fixed IP (DHCP reservation) so `api.url` in `settings.json` stays valid.
