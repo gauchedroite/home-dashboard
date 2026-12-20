@@ -1,0 +1,61 @@
+# Screen design
+
+Mockups: [Suivi quotidien – écrans M5Tab5](https://claude.ai/artifact/2Yp7k4nHFmYavHxwjYQdDr) (private design canvas, opens with the owner's claude.ai account). This file holds what the firmware needs from it, so the repo is enough to build the screens.
+
+**Screen size:** the Tab5 is **1280×720** landscape. The mockups were drawn at 1200×768: keep their layout, spread across the extra 80 px of width and take the 48 px of height out of the header and the paddings. Sizes below are for 1280×720.
+
+## Style (one `lv_style` each)
+
+| Token | Value |
+|---|---|
+| Ground (screen background) | `#F3F1EC` |
+| Card | `#FFFFFF`, border 2 px `#E2DED5`, radius 16 |
+| Row divider | 1 px `#EEEBE4` |
+| Text | `#1C1F23` |
+| Muted text | `#5B616B` |
+| Header | background `#1C1F23`, text `#FFFFFF`, secondary text `#C9CDD3`, buttons `#2A2E34` with 2 px `#3A3F46` border, radius 12 |
+| Accent (checked, OK) | `#0E6E63` |
+| Meals | Déjeuner `#B45309` · Dîner `#0E6E63` · Souper `#4338CA` (the API sends each meal's colour) |
+| Offline banner | background `#FEF3C7`, text `#78350F` |
+
+- No shadows, no gradients. Radius 16 cards, 12 buttons, 8 chips.
+- Touch targets ≥ 56 px. List rows 64 px. Checkbox indicator 40 px.
+- **Font:** Montserrat 14 / 16 / 18 / 20 / 24 / 28 / 32 / 44. LVGL's built-in Montserrat is ASCII only: generate the fonts with `lv_font_conv` for `0x20-0x7F,0xA0-0xFF` plus `0x2019 ’`, `0x2013 –`, `0x2022 •`, `0x00B0 °` so French text renders.
+- Dates and day names are formatted in French by the firmware (« Samedi 19 décembre », « 19 h »): C has no fr-CA locale.
+
+## Shift and school styles (from API enums)
+
+| Value | Label | Background | Text |
+|---|---|---|---|
+| shift `day` | Jour + hours | `#FEF3C7` | `#92400E` |
+| shift `night` | Nuit + hours | `#E0E7FF` | `#3730A3` |
+| shift `vacation` | Vacances (no hours) | `#D1FAE5` | `#065F46` |
+| shift `off` | Congé | `#F3F1EC` | `#5B616B` |
+| school `pedagogical` | Journée pédagogique | `#FCE7F3` | `#9D174D` |
+| school `holiday` | Congé scolaire | `#E0F2FE` | `#075985` |
+| school `school` / `weekend` | École / Fin de semaine | none | `#5B616B` |
+
+## Screens
+
+### Accueil (home)
+- Column: header 96 px · optional offline banner 44 px · body (grows) · optional 1–6 button bar 72 px (hidden by default, `input.show_button_bar`).
+- **Header:** one clickable area (date 28 px bold, today's shift on a second line, weather) opens Horaire. Weather: 56 px icon image (one per `weather.icon` value; LVGL symbols have none), temperature 44 px, condition text and « Max · Min », then the next 2 days as small tiles. On the right: ‹ › (previous / next day; › disabled on today), Historique, Paramètres, 60×60 buttons.
+- Past day: « JOUR PASSÉ » chip on the second line.
+- **Body:** 3 meal cards in a 3-column grid, 20 px gaps. Card header 64 px: colour square, meal name 24 px bold, « 3 / 5 » count. Then up to 6 rows of 64 px: category name 20 px (opens Détails) + checkbox.
+
+### Horaire (2-week schedule)
+- Header 88 px: Retour, title « 14 au 27 décembre », legend chips.
+- Weekday row (LUN … DIM), then a 7×2 grid of day cells: day number 26 px bold, « Aujourd’hui » chip on today, shift chip (label + hours), school chip at the bottom. Past days on `#ECE9E2`.
+
+### Détails de l'aliment
+- Header: Retour, category name 32 px, meal chip, « Noté aujourd’hui » checkbox.
+- Sections from the API in a 2-column grid of cards, scrolling if needed. A section with `items` all ≤ 24 characters shows as chips; longer items as a bulleted list; `text` as a paragraph.
+- Bottom strip: « 7 derniers jours », 7 tiles (✓ on `#0E6E63` or – on ground colour), count « 5 / 7 ».
+
+### Historique
+- Header: Retour, « Historique », previous / next week.
+- One table per meal (coloured meal label on the left): category rows × 7 day columns, ✓ in a 24 px teal circle or a grey –.
+
+### Paramètres
+- 3 columns of cards: Wi-Fi (network, password, status) and API server (URL, test, refresh rate) · Display (brightness, theme, dim after, screen off after) and Audio (volume, built-in speaker) · Input (1–6 bar, 6-key keyboard status, sound on tap), Date & time (time zone, 24 h), firmware version and Restart.
+- Saved to `settings.json` on the microSD card (see [README.md](README.md)).

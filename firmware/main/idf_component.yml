@@ -1,0 +1,8 @@
+## Fetched by the ESP-IDF component manager on the first build (into managed_components/).
+## The exact versions it picks are recorded in ../dependencies.lock: commit that file.
+dependencies:
+  idf: ">=5.5"
+  # M5Stack Tab5 board support: display (MIPI-DSI) + touch, microSD, audio codec, backlight.
+  # Brings esp_lvgl_port ^2.
+  espressif/m5stack_tab5: "^1.3.4"
+  lvgl/lvgl: "^9"

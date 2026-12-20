@@ -1,6 +1,30 @@
 # firmware
 
-Tab5 (ESP32-P4) + LVGL application.
+Tab5 (ESP32-P4) + LVGL application. ESP-IDF 5.5, Espressif's `m5stack_tab5` board support package, LVGL 9 through `esp_lvgl_port`.
+
+## Build and flash (Mac mini)
+
+One-time setup from the repo root: `./scripts/setup-mac.sh` (Homebrew tools, ESP-IDF `release/v5.5` in `~/esp/esp-idf`, the ESP32-P4 toolchain, Node for the API).
+
+```sh
+. ~/esp/esp-idf/export.sh                      # every new shell
+cd firmware
+idf.py build                                   # first build downloads the components
+idf.py -p /dev/cu.usbmodem* flash monitor      # Tab5 on USB-C; Ctrl-] quits the monitor
+```
+
+Works over SSH: build, flash and the serial monitor need no display on the Mac.
+
+- Commit `dependencies.lock` after the first build: it pins the component versions the build picked.
+- `sdkconfig` is generated and ignored; project settings go in [sdkconfig.defaults](sdkconfig.defaults). After changing it, `idf.py fullclean` (or delete `sdkconfig`) so it is re-read.
+- The Tab5 has ESP32-P4 chip revision v1.0, hence `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y`. If the boot log shows a `v3.x` chip, remove that line.
+- The display is 1280×720 landscape; the panel is 720×1280 portrait natively and the app rotates it (`bsp_display_rotate`).
+
+### Status
+
+[main/main.c](main/main.c) only checks the whole chain: it mounts the microSD card, starts the display and shows "home-dashboard" and whether `settings.json` was found. It has not been built yet: the first build on the Mac may need small fixes to the board support package calls.
+
+Next steps, in order: settings.json loading, Wi-Fi through the ESP32-C6 (`esp_wifi_remote` / `esp_hosted`), SNTP clock, `/dashboard` fetch, the Accueil screen, fr-CA fonts with accents (`lv_font_conv`, see [DESIGN.md](DESIGN.md)).
 
 ## Settings (microSD)
 

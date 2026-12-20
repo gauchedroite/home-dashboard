@@ -1,0 +1,21 @@
+# Project defaults. `sdkconfig` itself is generated from this file on the first build
+# and is not committed: change settings here (or with `idf.py menuconfig`, then copy them here).
+
+CONFIG_IDF_TARGET="esp32p4"
+
+# The Tab5 ships with ESP32-P4 chip revision v1.0. Since ESP-IDF 5.5.3 / 6.0 the default
+# targets v3.x chips, and such firmware does not boot on v1.x.
+CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y
+
+# 16 MB flash, 32 MB PSRAM.
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_SPIRAM=y
+
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+CONFIG_FREERTOS_HZ=1000
+
+# LVGL built-in fonts (ASCII only) used by the first screen.
+CONFIG_LV_FONT_MONTSERRAT_28=y
+CONFIG_LV_FONT_MONTSERRAT_48=y

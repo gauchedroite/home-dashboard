@@ -1,6 +1,6 @@
 # home-dashboard
 
-Family kitchen dashboard for the M5Stack **Tab5** (1200×768), built with **LVGL**. The UI is in French (fr-CA).
+Family kitchen dashboard for the M5Stack **Tab5** (1280×720), built with **LVGL**. The UI is in French (fr-CA).
 
 ## Screens
 
@@ -14,7 +14,8 @@ Design mockups: [Suivi quotidien – écrans M5Tab5](https://claude.ai/artifact/
 
 ## Layout
 
-- [firmware/](firmware/) — Tab5 app (ESP-IDF + M5Stack Tab5 BSP + LVGL 9). Settings come from `settings.json` on the microSD card.
+- [firmware/](firmware/) — Tab5 app (ESP-IDF 5.5 + M5Stack Tab5 BSP + LVGL 9). Settings come from `settings.json` on the microSD card. Screens: [firmware/DESIGN.md](firmware/DESIGN.md).
+- [scripts/setup-mac.sh](scripts/setup-mac.sh) — one-time setup of the Mac mini (ESP-IDF, Node).
 - [api/](api/) — server on the Mac mini (home LAN), SQLite, plus the admin web page. The device contract is in [api/README.md](api/README.md).
 
 ## Decisions
