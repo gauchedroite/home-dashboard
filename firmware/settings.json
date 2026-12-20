@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "wifi": {
+    "ssid": "MonReseau",
+    "password": "changez-moi"
+  },
+  "api": {
+    "url": "http://192.168.1.10:8080",
+    "refresh_minutes": 15
+  },
+  "display": {
+    "brightness": 70,
+    "theme": "light",
+    "dim_after_minutes": 2,
+    "sleep_after_minutes": 10
+  },
+  "audio": {
+    "volume": 40,
+    "tap_sound": false
+  },
+  "input": {
+    "show_button_bar": false
+  },
+  "time": {
+    "timezone": "EST5EDT,M3.2.0,M11.1.0",
+    "clock_24h": true
+  }
+}

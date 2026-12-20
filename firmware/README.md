@@ -1,3 +1,37 @@
 # firmware
 
 Tab5 (ESP32-P4) + LVGL application.
+
+## Settings (microSD)
+
+Settings live in `settings.json` at the root of the microSD card. [settings.json](settings.json) is an example: copy it to the card and fill in the Wi-Fi and API values before the first boot.
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| `version` | int | `1` | File format version, for future migrations. |
+| `wifi.ssid` | string | `""` | Empty: the device starts offline and shows the Wi-Fi setting. |
+| `wifi.password` | string | `""` | Stored in plain text on the card. |
+| `api.url` | string | `""` | Base URL of the API, no trailing slash. |
+| `api.refresh_minutes` | int | `15` | How often `/dashboard` is polled. 1–1440. |
+| `display.brightness` | int | `70` | Percent, 10–100. |
+| `display.theme` | string | `"light"` | `light`, `dark` or `auto`. |
+| `display.dim_after_minutes` | int | `2` | Idle time before the screen dims. `0` = never. |
+| `display.sleep_after_minutes` | int | `10` | Idle time before the screen turns off (battery). Any key or touch wakes it. `0` = never. |
+| `audio.volume` | int | `40` | Percent, 0–100. Built-in speaker. |
+| `audio.tap_sound` | bool | `false` | |
+| `input.show_button_bar` | bool | `false` | Shows the on-screen 1–6 bar on Accueil. Off by default: the 6-key keyboard replaces it. |
+| `time.timezone` | string | `"EST5EDT,M3.2.0,M11.1.0"` | POSIX TZ string (what `setenv("TZ", …)` expects), not an IANA name. This one is Eastern time (Montréal, Toronto). |
+| `time.clock_24h` | bool | `true` | |
+
+### Rules
+
+- **Read once at boot**, keep in RAM. A missing field takes its default; an unknown field is ignored (and kept when the file is saved).
+- **No card or invalid JSON:** start with all defaults and show « Carte microSD absente » or « settings.json invalide ». Never block on it.
+- **Out-of-range values** are clamped to the nearest valid value.
+- **Saving** (from the Paramètres screen): write `settings.tmp`, rename the current file to `settings.bak`, then rename `settings.tmp` to `settings.json`. At boot, if `settings.json` is missing or invalid but `settings.bak` is valid, use the backup.
+- Save when a change is finished (switch toggled, slider released, field confirmed), not continuously.
+
+## Offline
+
+- The last `/dashboard`, `/schedule` and `/history` responses are cached on the SD card (`cache/`) and shown with « hors ligne » when the server can't be reached.
+- Checkbox changes are applied on screen at once and appended to `cache/queue.jsonl`. The queue is sent in order when the server is back; `PUT /intake` is idempotent, so resending is safe.

@@ -1,3 +1,132 @@
 # api
 
-Server the Tab5 gets its data from (weather, schedule, food types, intake log).
+Server the Tab5 gets all its data from. The firmware holds no content: weather, schedule, food categories, food details and the intake log all come from here.
+
+## Server
+
+- Runs on the Mac mini, home LAN only, no authentication. Give the Mac mini a fixed IP (DHCP reservation) so `api.url` in `settings.json` stays valid.
+- SQLite for everything: food categories and their details, intake log, shifts, pedagogical days, cached weather.
+- **Admin web page** (served by the same server, used from the laptop): enter the daughter's shifts, pedagogical days, food categories per meal and their detail sections. Admin routes are separate from the device endpoints below and can change freely.
+- **Weather:** the server fetches Environment Canada's city forecast for **Gatineau, QC** (MSC open data, e.g. `api.weather.gc.ca`; the city is a server config value), caches it, and maps Environment Canada's icon codes to the `weather.icon` values below. The device never calls Environment Canada.
+- Intake is one log per household: no person field anywhere.
+
+## Conventions
+
+- JSON over HTTP, UTF-8. Dates are `YYYY-MM-DD`, in the household's time zone.
+- Text the screen shows (names, details) comes ready to display in French. Things the firmware styles (weather icon, shift type, school status) come as enums, so the firmware picks the label, colour and icon.
+- Ids are stable strings. A category that is removed keeps its id in old intake records, so history still shows it.
+- Lists are short by design: at most 6 categories per meal. The firmware shows the first 6 if there are more.
+
+## Endpoints
+
+| Method | Path | Screen |
+|---|---|---|
+| GET | `/dashboard?date=2026-12-19` | Accueil (header + the 3 meals for that day) |
+| PUT | `/intake/{date}/{mealId}/{categoryId}` | Checkbox on Accueil or Détails |
+| GET | `/categories/{categoryId}?date=2026-12-19` | Détails de l'aliment |
+| GET | `/schedule?from=2026-12-14&days=14` | Horaire |
+| GET | `/history?to=2026-12-19&days=7` | Historique |
+
+### GET /dashboard
+
+`date` defaults to today. Polled at the refresh rate, and on ‹ › for past days.
+
+```json
+{
+  "date": "2026-12-19",
+  "weather": {
+    "now": { "icon": "snow", "temp": -4, "text": "Faible neige" },
+    "today": { "min": -9, "max": -2 },
+    "forecast": [
+      { "date": "2026-12-20", "icon": "cloudy", "min": -10, "max": -6 },
+      { "date": "2026-12-21", "icon": "clear", "min": -8, "max": -3 }
+    ]
+  },
+  "shift": { "type": "night", "start": "19:00", "end": "07:00" },
+  "meals": [
+    {
+      "id": "dejeuner",
+      "name": "Déjeuner",
+      "color": "#B45309",
+      "categories": [
+        { "id": "fruits", "name": "Fruits", "checked": true },
+        { "id": "grains-entiers", "name": "Grains entiers", "checked": false }
+      ]
+    }
+  ]
+}
+```
+
+- `weather.icon`: `clear | partly-cloudy | cloudy | rain | snow | sleet | storm | fog`. `weather` is `null` if the server has no forecast.
+- `shift.type`: `day | night | vacation | off`. `start`/`end` are `null` for `vacation` and `off`.
+- `meals` order is display order. A meal with no categories is still sent, with an empty list.
+
+### PUT /intake/{date}/{mealId}/{categoryId}
+
+```json
+{ "checked": true }
+```
+
+Returns `204`. Idempotent, so the firmware can retry after a Wi-Fi drop. Writes for a category that no longer exists return `404`.
+
+### GET /categories/{categoryId}
+
+Details are a list of sections, so new kinds of information need no firmware change.
+
+```json
+{
+  "id": "fruits",
+  "name": "Fruits",
+  "sections": [
+    { "title": "Ce qui compte", "items": ["Pommes", "Petits fruits", "Oranges"] },
+    { "title": "Bienfaits pour la santé", "items": ["Les fibres favorisent la digestion et la satiété."] },
+    { "title": "Portion suggérée", "text": "1 fruit moyen, ou ½ tasse de fruits coupés." }
+  ],
+  "last7": [
+    { "date": "2026-12-13", "checked": true }
+  ]
+}
+```
+
+- A section has `items` (shown as a list or chips) or `text` (a paragraph), not both.
+- `last7` covers the 7 days ending on `date` (default today), counting a day as checked if the category was logged at any meal.
+
+### GET /schedule
+
+```json
+{
+  "days": [
+    { "date": "2026-12-18", "shift": { "type": "night", "start": "19:00", "end": "07:00" }, "school": "pedagogical" },
+    { "date": "2026-12-19", "shift": { "type": "night", "start": "19:00", "end": "07:00" }, "school": "weekend" }
+  ]
+}
+```
+
+- One person per field: `shift` is the daughter's work, `school` is the grand-daughter's day.
+- `school`: `school | pedagogical | holiday | weekend`.
+
+### GET /history
+
+Names come with the data, so categories that have since been removed still show.
+
+```json
+{
+  "dates": ["2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19"],
+  "meals": [
+    {
+      "id": "dejeuner",
+      "name": "Déjeuner",
+      "color": "#B45309",
+      "rows": [
+        { "id": "fruits", "name": "Fruits", "checked": [true, true, false, true, true, false, true] }
+      ]
+    }
+  ]
+}
+```
+
+`rows` holds every category logged or offered in the range; `checked[i]` matches `dates[i]`.
+
+## Not from the API
+
+Settings stay on the device, in `settings.json` on the microSD card (see [../firmware/README.md](../firmware/README.md)): Wi-Fi, API server URL, refresh rate, Bluetooth speaker, volume, luminosity, theme, button bar, time zone. The device needs them before it can reach the API.
