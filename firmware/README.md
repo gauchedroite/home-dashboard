@@ -61,8 +61,8 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 
 ### Horaire
 
-- Layout from the mockup: header (Retour, « 14 au 27 décembre », legend chips), weekday names, then 14 day cells, Monday of this week to Sunday of next week. Each cell: day number, « Aujourd’hui » on today, shift chip (Jour / Nuit with hours, Vacances, Congé with « — »), school at the bottom (a coloured chip for Journée pédagogique and Congé scolaire, plain text for École and Fin de semaine). Past days are on `#ECE9E2`.
-- Data: `GET /schedule?from=<Monday>&days=14` ([main/schedule.c](main/schedule.c)), fetched by the API task right after each good `/dashboard` (the Monday comes from the server's today), and once more when Horaire opens. Cached in `cache/schedule.json` like the dashboard; offline, the last one is shown under « Hors ligne · dernier horaire reçu ».
+- Layout from the mockup: header (Retour, « 14 au 27 décembre », legend chips), weekday names, then 14 day cells, Sunday of this week to Saturday of next week (weeks start on Sunday, like the family's paper calendars). Each cell: day number, « Aujourd’hui » on today, shift chip (Jour / Nuit with hours, Vacances, Congé with « — »), school at the bottom (a coloured chip for Journée pédagogique and Congé scolaire, plain text for École and Fin de semaine). Past days are on `#ECE9E2`.
+- Data: `GET /schedule?from=<Sunday>&days=14` ([main/schedule.c](main/schedule.c)), fetched by the API task right after each good `/dashboard` (the Sunday comes from the server's today), and once more when Horaire opens. Cached in `cache/schedule.json` like the dashboard; offline, the last one is shown under « Hors ligne · dernier horaire reçu ». A cached file from before weeks started on Sunday is ignored.
 - Left open for 5 minutes without a touch, it goes back to Accueil.
 
 ### Détails

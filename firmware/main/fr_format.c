@@ -71,7 +71,7 @@ void fr_week_start(const char *date, char out[11])
         out[0] = '\0';
         return;
     }
-    fr_add_days(date, -((t.tm_wday + 6) % 7), out); // Sunday is 6 days after Monday
+    fr_add_days(date, -t.tm_wday, out); // tm_wday: 0 is Sunday
 }
 
 void fr_format_range(char *out, size_t size, const char *from, const char *to)

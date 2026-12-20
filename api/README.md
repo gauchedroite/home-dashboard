@@ -37,7 +37,7 @@ sudo ./scripts/api-service.sh uninstall   # keeps data/ and the log
 
 Open `http://<mac-mini>:8080/admin` from the laptop. French, plain HTML forms, no login (home network only).
 
-- **Horaire:** 4 weeks at a time, starting on a Monday. Per day: the daughter's shift (Congé, Jour, Nuit, Vacances) with hours, and the grand-daughter's school day. Empty hours default to 07:00–15:00 for a day shift and 23:00–07:00 for a night shift. School « Auto » means school on weekdays and weekend on Saturday and Sunday, so only the exceptions need entering (pedagogical days, school holidays).
+- **Horaire:** 4 weeks at a time, starting on a Sunday (like the family's paper calendars). Per day: the daughter's shift (Congé, Jour, Nuit, Vacances) with hours, and the grand-daughter's school day. Empty hours default to 07:00–15:00 for a day shift and 23:00–07:00 for a night shift. School « Auto » means school on weekdays and weekend on Saturday and Sunday, so only the exceptions need entering (pedagogical days, school holidays).
 - **Aliments:** the categories each meal offers, in display order (↑ ↓, Retirer, Ajouter), with a warning past what the tablet shows (6, or 12 for Dîner/Souper). Each category has a name, the meals that offer it and its detail sections, written as text:
 
   ```

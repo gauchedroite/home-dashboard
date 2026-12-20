@@ -28,5 +28,6 @@ bool fr_parse_date(const char *date, struct tm *t);
 // date plus days, as YYYY-MM-DD; "" when date is not a date.
 void fr_add_days(const char *date, int days, char out[11]);
 
-// The Monday of date's week (weeks start on Monday in Québec), as YYYY-MM-DD.
+// The Sunday of date's week, as YYYY-MM-DD: weeks start on Sunday, like the family's
+// paper calendars.
 void fr_week_start(const char *date, char out[11]);

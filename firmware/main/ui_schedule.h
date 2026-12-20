@@ -1,4 +1,4 @@
-// Horaire: this week and next (Monday to Sunday) as a 7×2 grid, each day with the
+// Horaire: this week and next (Sunday to Saturday) as a 7×2 grid, each day with the
 // daughter's shift and the grand-daughter's school day. Layout: firmware/DESIGN.md.
 #pragma once
 

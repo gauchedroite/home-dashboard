@@ -100,6 +100,6 @@ test('pages render and escape what was typed', () => {
   assert.match(html, /&lt;b&gt;x&lt;\/b&gt;/);
   assert.doesNotMatch(html, /<b>x<\/b>/);
   assert.equal(admin('GET', '/admin/schedule?from=2026-12-16').status, 200);
-  assert.match(admin('GET', '/admin/schedule?from=2026-12-16').html!, /name="type_2026-12-14"/); // starts on Monday
+  assert.match(admin('GET', '/admin/schedule?from=2026-12-16').html!, /name="type_2026-12-13"/); // starts on Sunday
   assert.equal(admin('GET', '/admin/nope').status, 404);
 });

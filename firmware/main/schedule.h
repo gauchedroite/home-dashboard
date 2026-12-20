@@ -6,7 +6,7 @@
 #include <stddef.h>
 #include "dashboard.h"
 
-#define SCHED_DAYS 14 // Monday of this week to Sunday of next week
+#define SCHED_DAYS 14 // Sunday of this week to Saturday of next week
 
 typedef enum {
     SCHOOL_UNKNOWN, // a value this firmware doesn't know yet

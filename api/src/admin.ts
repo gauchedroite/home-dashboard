@@ -50,14 +50,15 @@ function dayLabel(date: string): string {
   return parse(date).toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-function mondayOf(date: string): string {
-  return addDays(date, -((parse(date).getDay() + 6) % 7));
+// Weeks start on Sunday, like the family's paper calendars.
+function sundayOf(date: string): string {
+  return addDays(date, -parse(date).getDay());
 }
 
 // ---- Schedule: the daughter's shifts and the grand-daughter's school days ----
 
 function schedulePage(db: DatabaseSync, q: URLSearchParams): Reply {
-  const from = mondayOf(isDate(q.get('from') ?? '') ? q.get('from')! : today());
+  const from = sundayOf(isDate(q.get('from') ?? '') ? q.get('from')! : today());
   const shift = db.prepare('SELECT type, start_time, end_time FROM shifts WHERE date = ?');
   const school = db.prepare('SELECT status FROM school_days WHERE date = ?');
   const rows = range(from, WEEKS * 7).map((d) => {

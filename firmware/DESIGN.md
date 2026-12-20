@@ -45,7 +45,7 @@ Mockups: [Suivi quotidien – écrans M5Tab5](https://claude.ai/artifact/2Yp7k4n
 
 ### Horaire (2-week schedule)
 - Header 88 px: Retour, title « 14 au 27 décembre », legend chips.
-- Weekday row (LUN … DIM), then a 7×2 grid of day cells: day number 26 px bold, « Aujourd’hui » chip on today, shift chip (label + hours), school chip at the bottom. Past days on `#ECE9E2`.
+- Weekday row (DIM … SAM: weeks start on Sunday, like the paper calendars), then a 7×2 grid of day cells: day number 26 px bold, « Aujourd’hui » chip on today, shift chip (label + hours), school chip at the bottom. Past days on `#ECE9E2`.
 
 ### Détails de l'aliment
 - Header: Retour, category name 32 px, meal chip, « Noté aujourd’hui » checkbox.

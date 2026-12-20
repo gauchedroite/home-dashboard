@@ -206,6 +206,14 @@ static void load_schedule_cache(void)
 {
     int len = read_file(SCHED_FILE);
     if (len > 0 && schedule_parse(s_body, len, &s_sched_parsed)) {
+        // Weeks started on Monday before December 2026: such a file would sit one column
+        // off under the weekday names. Skip it; the next fetch replaces it.
+        struct tm t;
+        if (!fr_parse_date(s_sched_parsed.days[0].date, &t) || t.tm_wday != 0) {
+            ESP_LOGI(TAG, "cached schedule from %s does not start on a Sunday: skipped",
+                     s_sched_parsed.days[0].date);
+            return;
+        }
         s_sched_crc = esp_rom_crc32_le(0, (const uint8_t *)s_body, len);
         s_sched = s_sched_parsed;
         s_sched_status = API_OFFLINE;

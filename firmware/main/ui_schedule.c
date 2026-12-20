@@ -263,7 +263,7 @@ static void build(void)
                              LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
     static int32_t head_rows[] = {LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
     static int32_t rows[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
-    static const char *const NAMES[] = {"LUN", "MAR", "MER", "JEU", "VEN", "SAM", "DIM"};
+    static const char *const NAMES[] = {"DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"};
 
     s_grid = ui_box(body); // weekday names and the days, sharing the column widths
     lv_obj_set_width(s_grid, LV_PCT(100));
