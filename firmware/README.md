@@ -26,7 +26,7 @@ Works over SSH: build, flash and the serial monitor need no display on the Mac.
 
 The board support package logs "Long filenames on SD card are disabled" at every boot: it tests a setting ESP-IDF 5.5 no longer has. Long names are on (`CONFIG_FATFS_LFN_HEAP` in sdkconfig.defaults).
 
-Every screen of the mockup is done. Still open: the dark theme, audio (volume, tap sound), the 1–6 button bar, and the 6-key keyboard (not decided).
+Every screen of the mockup is done. Still open: audio (volume, tap sound), the 1–6 button bar, and the 6-key keyboard (not decided).
 
 ### Wi-Fi
 
@@ -87,7 +87,7 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 - Text fields (network name, password, server URL) open a full-screen editor with LVGL's keyboard. A server address without `http://` gets it, and a new address is tested at once.
 - Wi-Fi: « Rechercher » scans (a few seconds; it can fail while the C6 is busy connecting), choosing a network asks its password, « Autre réseau… » takes a hidden network's name.
 - Applied at once: Wi-Fi network, server URL and refresh rate, brightness (live while dragging, saved on release), dim and screen-off times, time zone.
-- Stored only, nothing uses them yet: theme (no dark styles), volume and tap sound (audio is not set up), button bar (not built). « Clavier 6 touches » always shows « Non connecté ».
+- Stored only, nothing uses them yet: volume and tap sound (audio is not set up), button bar (not built). « Clavier 6 touches » always shows « Non connecté ».
 - The mockup's battery level is left out: the BSP has no battery reading.
 - « Redémarrer » needs a second tap within 4 s.
 - Screen power ([main/power.c](main/power.c)): after `display.dim_after_minutes` without a touch the backlight drops to 5 %, after `display.sleep_after_minutes` it turns off. While it is off, a transparent layer catches the first touch, which only wakes the screen.
@@ -121,7 +121,6 @@ Settings live in `settings.json` at the root of the microSD card. [settings.json
 | `api.url` | string | `""` | Base URL of the API, no trailing slash. |
 | `api.refresh_minutes` | int | `15` | How often `/dashboard` is polled. 1–1440. |
 | `display.brightness` | int | `70` | Percent, 10–100. |
-| `display.theme` | string | `"light"` | `light`, `dark` or `auto`. |
 | `display.dim_after_minutes` | int | `2` | Idle time before the screen dims. `0` = never. |
 | `display.sleep_after_minutes` | int | `10` | Idle time before the screen turns off (battery). Any key or touch wakes it. `0` = never. |
 | `audio.volume` | int | `40` | Percent, 0–100. Built-in speaker. |

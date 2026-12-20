@@ -9,7 +9,7 @@ typedef enum {
     CHANGED_REFRESH = 1 << 2, // api.refresh_minutes
     CHANGED_DISPLAY = 1 << 3, // brightness, dim and sleep times
     CHANGED_TIME = 1 << 4,    // time zone: redraw the times
-    CHANGED_OTHER = 1 << 5,   // stored only (theme, audio, button bar)
+    CHANGED_OTHER = 1 << 5,   // stored only (audio, button bar)
 } app_change_t;
 
 // Paramètres calls this after changing g_settings (LVGL task, display lock held): saves

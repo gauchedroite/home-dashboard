@@ -10,7 +10,6 @@
   },
   "display": {
     "brightness": 70,
-    "theme": "light",
     "dim_after_minutes": 2,
     "sleep_after_minutes": 10
   },

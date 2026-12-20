@@ -5,12 +5,6 @@
 #include <stdbool.h>
 
 typedef enum {
-    SETTINGS_THEME_LIGHT,
-    SETTINGS_THEME_DARK,
-    SETTINGS_THEME_AUTO,
-} settings_theme_t;
-
-typedef enum {
     SETTINGS_OK,          // settings.json read
     SETTINGS_FROM_BACKUP, // settings.json missing or invalid, settings.bak read
     SETTINGS_NO_CARD,     // defaults
@@ -30,7 +24,6 @@ typedef struct {
     } api;
     struct {
         int brightness;
-        settings_theme_t theme;
         int dim_after_minutes;
         int sleep_after_minutes;
     } display;

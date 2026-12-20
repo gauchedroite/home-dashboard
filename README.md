@@ -8,7 +8,7 @@ Family kitchen dashboard for the M5Stack **Tab5** (1280×720), built with **LVGL
 - **Horaire** — tapping the header opens a 2-week calendar: work shifts (day / night), vacations and pedagogical days.
 - **Détails de l'aliment** — tapping a food type shows examples, health benefits and the last 7 days.
 - **Historique** — 7-day intake grid per meal.
-- **Paramètres** — Wi-Fi, API server URL, refresh rate, volume, luminosity, theme, button bar, time zone.
+- **Paramètres** — Wi-Fi, API server URL, refresh rate, volume, luminosity, button bar, time zone.
 
 Design mockups: [Suivi quotidien – écrans M5Tab5](https://claude.ai/artifact/2Yp7k4nHFmYavHxwjYQdDr)
 

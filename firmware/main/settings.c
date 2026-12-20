@@ -21,7 +21,6 @@ static void set_defaults(settings_t *s)
     s->version = 1;
     s->api.refresh_minutes = 15;
     s->display.brightness = 70;
-    s->display.theme = SETTINGS_THEME_LIGHT;
     s->display.dim_after_minutes = 2;
     s->display.sleep_after_minutes = 10;
     s->audio.volume = 40;
@@ -102,12 +101,6 @@ static void apply(const cJSON *root, settings_t *s)
 
     const cJSON *display = section(root, "display");
     read_int(display, "brightness", 10, 100, &s->display.brightness);
-    char theme[8] = "";
-    read_string(display, "theme", theme, sizeof(theme));
-    if (strcmp(theme, "light") == 0) s->display.theme = SETTINGS_THEME_LIGHT;
-    else if (strcmp(theme, "dark") == 0) s->display.theme = SETTINGS_THEME_DARK;
-    else if (strcmp(theme, "auto") == 0) s->display.theme = SETTINGS_THEME_AUTO;
-    else if (theme[0]) ESP_LOGW(TAG, "theme: \"%s\" unknown, default kept", theme);
     read_int(display, "dim_after_minutes", 0, 1440, &s->display.dim_after_minutes);
     read_int(display, "sleep_after_minutes", 0, 1440, &s->display.sleep_after_minutes);
 
@@ -229,15 +222,6 @@ static cJSON *read_root(const char *path)
     return root;
 }
 
-static const char *theme_name(settings_theme_t t)
-{
-    switch (t) {
-    case SETTINGS_THEME_DARK: return "dark";
-    case SETTINGS_THEME_AUTO: return "auto";
-    default: return "light";
-    }
-}
-
 bool settings_save(const char *dir, const settings_t *s)
 {
     char path[256], tmp[256], bak[256];
@@ -260,7 +244,6 @@ bool settings_save(const char *dir, const settings_t *s)
     put(o, "refresh_minutes", cJSON_CreateNumber(s->api.refresh_minutes));
     o = put_section(root, "display");
     put(o, "brightness", cJSON_CreateNumber(s->display.brightness));
-    put(o, "theme", cJSON_CreateString(theme_name(s->display.theme)));
     put(o, "dim_after_minutes", cJSON_CreateNumber(s->display.dim_after_minutes));
     put(o, "sleep_after_minutes", cJSON_CreateNumber(s->display.sleep_after_minutes));
     o = put_section(root, "audio");

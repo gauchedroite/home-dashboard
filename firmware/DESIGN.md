@@ -57,5 +57,5 @@ Mockups: [Suivi quotidien – écrans M5Tab5](https://claude.ai/artifact/2Yp7k4n
 - One table per meal (coloured meal label on the left): category rows × 7 day columns, ✓ in a 24 px teal circle or a grey –.
 
 ### Paramètres
-- 3 columns of cards: Wi-Fi (network, password, status) and API server (URL, test, refresh rate) · Display (brightness, theme, dim after, screen off after) and Audio (volume, built-in speaker) · Input (1–6 bar, 6-key keyboard status, sound on tap), Date & time (time zone; times are always 24 h), firmware version and Restart.
+- 3 columns of cards: Wi-Fi (network, password, status) and API server (URL, test, refresh rate) · Display (brightness, dim after, screen off after) and Audio (volume, built-in speaker) · Input (1–6 bar, 6-key keyboard status, sound on tap), Date & time (time zone; times are always 24 h), firmware version and Restart.
 - Saved to `settings.json` on the microSD card (see [README.md](README.md)).

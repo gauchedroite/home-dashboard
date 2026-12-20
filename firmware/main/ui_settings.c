@@ -27,7 +27,7 @@ static struct {
     lv_obj_t *note;
     lv_obj_t *network, *scan_btn, *scan_label, *wifi_hint, *password, *wifi_dot, *wifi_status;
     lv_obj_t *url, *test_btn, *test_result, *refresh;
-    lv_obj_t *brightness, *brightness_value, *theme[3], *dim, *sleep;
+    lv_obj_t *brightness, *brightness_value, *dim, *sleep;
     lv_obj_t *volume, *volume_value;
     lv_obj_t *button_bar, *tap_sound;
     lv_obj_t *timezone;
@@ -473,21 +473,6 @@ static void on_volume(lv_event_t *e)
     if (lv_event_get_code(e) == LV_EVENT_RELEASED) changed(CHANGED_OTHER);
 }
 
-static void show_theme(void)
-{
-    for (int i = 0; i < 3; i++) {
-        if (i == (int)g_settings.display.theme) lv_obj_add_state(ui.theme[i], LV_STATE_CHECKED);
-        else lv_obj_remove_state(ui.theme[i], LV_STATE_CHECKED);
-    }
-}
-
-static void on_theme(lv_event_t *e)
-{
-    g_settings.display.theme = (settings_theme_t)(intptr_t)lv_event_get_user_data(e);
-    show_theme();
-    changed(CHANGED_OTHER);
-}
-
 static void on_switch(lv_event_t *e)
 {
     lv_obj_t *sw = lv_event_get_target_obj(e);
@@ -735,38 +720,6 @@ static void build_display(lv_obj_t *col)
     lv_obj_t *g = group(c, "Luminosité", &ui.brightness_value);
     ui.brightness = slider(g, 10, 100, on_brightness);
 
-    g = group(c, "Thème", NULL);
-    lv_obj_t *seg = ui_box(g);
-    lv_obj_set_width(seg, LV_PCT(100));
-    lv_obj_set_style_border_width(seg, 2, 0);
-    lv_obj_set_style_border_color(seg, lv_color_hex(C_FIELD_BORDER), 0);
-    lv_obj_set_style_radius(seg, 10, 0);
-    lv_obj_set_style_clip_corner(seg, true, 0);
-    ui_flex(seg, LV_FLEX_FLOW_ROW, 0, LV_FLEX_ALIGN_CENTER);
-    static const char *const names[] = {"Clair", "Sombre", "Auto"};
-    for (int i = 0; i < 3; i++) {
-        lv_obj_t *b = ui.theme[i] = lv_obj_create(seg);
-        lv_obj_remove_style_all(b);
-        lv_obj_remove_flag(b, LV_OBJ_FLAG_SCROLLABLE);
-        lv_obj_set_height(b, 44);
-        lv_obj_set_flex_grow(b, 1);
-        lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
-        lv_obj_set_style_bg_color(b, lv_color_white(), 0);
-        lv_obj_set_style_bg_color(b, lv_color_hex(C_TEXT), LV_STATE_CHECKED);
-        lv_obj_set_style_text_color(b, lv_color_hex(C_TEXT), 0);
-        lv_obj_set_style_text_color(b, lv_color_white(), LV_STATE_CHECKED);
-        lv_obj_set_style_text_font(b, &font_fr_16, 0);
-        if (i) {
-            lv_obj_set_style_border_side(b, LV_BORDER_SIDE_LEFT, 0);
-            lv_obj_set_style_border_width(b, 2, 0);
-            lv_obj_set_style_border_color(b, lv_color_hex(C_FIELD_BORDER), 0);
-        }
-        lv_obj_t *l = lv_label_create(b);
-        lv_label_set_text(l, names[i]);
-        lv_obj_center(l);
-        lv_obj_add_event_cb(b, on_theme, LV_EVENT_CLICKED, (void *)(intptr_t)i);
-    }
-
     g = group(c, "Atténuer l’écran après", NULL);
     ui.dim = dropdown(g, on_int_choice, &s_dim_choice);
     g = group(c, "Éteindre l’écran après", NULL);
@@ -844,7 +797,6 @@ static void load_values(void)
     set_int_choice(ui.refresh, &s_refresh_choice);
     lv_slider_set_value(ui.brightness, g_settings.display.brightness, LV_ANIM_OFF);
     show_percent(ui.brightness_value, g_settings.display.brightness);
-    show_theme();
     set_int_choice(ui.dim, &s_dim_choice);
     set_int_choice(ui.sleep, &s_sleep_choice);
     lv_slider_set_value(ui.volume, g_settings.audio.volume, LV_ANIM_OFF);
