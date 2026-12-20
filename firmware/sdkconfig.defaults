@@ -20,9 +20,7 @@ CONFIG_FREERTOS_HZ=1000
 # "settings.json" (4-letter extension) is never found.
 CONFIG_FATFS_LFN_HEAP=y
 
-# LVGL built-in fonts (ASCII only) used by the first screen.
-CONFIG_LV_FONT_MONTSERRAT_28=y
-CONFIG_LV_FONT_MONTSERRAT_48=y
+# Text uses the fr-CA fonts in components/fonts; LVGL's built-in ones are ASCII only.
 
 # Wi-Fi: the ESP32-C6 runs esp_hosted firmware and is reached over SDIO (slot 1, 4-bit).
 # P4 pins from M5Stack's Tab5 firmware (M5Tab5-UserDemo) and the Tab5 pin map; the

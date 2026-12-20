@@ -6,6 +6,7 @@
 #include <time.h>
 #include "bsp/esp-bsp.h"
 #include "esp_log.h"
+#include "fonts.h"
 #include "lvgl.h"
 #include "api.h"
 #include "clock.h"
@@ -15,7 +16,6 @@
 
 static const char *TAG = "home-dashboard";
 
-// Built-in Montserrat is ASCII only: no accents until the fr-CA fonts are generated.
 static const char *status_text(settings_status_t status)
 {
     switch (status) {
@@ -46,7 +46,6 @@ static void on_clock_tick(lv_timer_t *timer)
     lv_label_set_text(s_date_label, text);
 }
 
-// Wording avoids accents: the built-in fonts can't draw them yet.
 static void on_wifi_state(wifi_state_t state, const char *ip)
 {
     char text[120];
@@ -60,7 +59,7 @@ static void on_wifi_state(wifi_state_t state, const char *ip)
         color = 0x0E6E63;
         api_refresh_now();
         break;
-    case WIFI_STATE_WRONG_PASSWORD: snprintf(text, sizeof(text), "Wi-Fi: mot de passe invalide (%s)", ssid); break;
+    case WIFI_STATE_WRONG_PASSWORD: snprintf(text, sizeof(text), "Wi-Fi: mot de passe refusé (%s)", ssid); break;
     case WIFI_STATE_NO_NETWORK: snprintf(text, sizeof(text), "Wi-Fi: %s introuvable", ssid); break;
     case WIFI_STATE_ERROR: snprintf(text, sizeof(text), "Wi-Fi: erreur du module C6"); break;
     }
@@ -76,10 +75,10 @@ static lv_obj_t *s_data_label;
 static const char *shift_text(const dashboard_t *d, char *buf, size_t size)
 {
     switch (d->shift.type) {
-    case DASH_SHIFT_DAY: snprintf(buf, size, "Jour %s-%s", d->shift.start, d->shift.end); break;
-    case DASH_SHIFT_NIGHT: snprintf(buf, size, "Nuit %s-%s", d->shift.start, d->shift.end); break;
+    case DASH_SHIFT_DAY: snprintf(buf, size, "Jour %s – %s", d->shift.start, d->shift.end); break;
+    case DASH_SHIFT_NIGHT: snprintf(buf, size, "Nuit %s – %s", d->shift.start, d->shift.end); break;
     case DASH_SHIFT_VACATION: snprintf(buf, size, "Vacances"); break;
-    case DASH_SHIFT_OFF: snprintf(buf, size, "Pas de quart"); break;
+    case DASH_SHIFT_OFF: snprintf(buf, size, "Congé"); break;
     default: snprintf(buf, size, "Quart ?"); break;
     }
     return buf;
@@ -105,7 +104,7 @@ static void on_api_update(void)
         snprintf(line1, sizeof(line1), when[0] ? "Serveur OK (%s)" : "Serveur OK%s", when);
         color = 0x0E6E63;
     } else if (status == API_OFFLINE && when[0]) {
-        snprintf(line1, sizeof(line1), "Serveur hors ligne (donnees de %s)", when);
+        snprintf(line1, sizeof(line1), "Serveur hors ligne (données de %s)", when);
     } else if (status == API_OFFLINE) {
         snprintf(line1, sizeof(line1), "Serveur hors ligne (copie de la carte)");
     } else {
@@ -115,13 +114,13 @@ static void on_api_update(void)
     if (status == API_NO_DATA) {
         line2[0] = '\0';
     } else {
-        char weather[128] = "pas de meteo", shift[40];
+        char weather[128] = "pas de météo", shift[40];
         if (d.has_weather && d.now.has_now) {
-            snprintf(weather, sizeof(weather), "%d C, %s", d.now.temp, d.now.text);
+            snprintf(weather, sizeof(weather), "%d °C, %s", d.now.temp, d.now.text);
         }
         int n = 0;
         for (int i = 0; i < d.n_meals; i++) n += d.meals[i].n_categories;
-        snprintf(line2, sizeof(line2), "%s  |  %s  |  %s  |  %d repas, %d choix", d.date, weather,
+        snprintf(line2, sizeof(line2), "%s  ·  %s  ·  %s  ·  %d repas, %d choix", d.date, weather,
                  shift_text(&d, shift, sizeof(shift)), d.n_meals, n);
     }
 
@@ -177,18 +176,24 @@ void app_main(void)
 
     lv_obj_t *scr = lv_screen_active();
     lv_obj_set_style_bg_color(scr, lv_color_hex(0xF3F1EC), 0);
+    // Children inherit it: LVGL's built-in fonts have no accents.
+    lv_obj_set_style_text_font(scr, &font_fr_20, 0);
 
-    s_time_label = add_label(scr, "-- h --", &lv_font_montserrat_48, 0x1C1F23, -230);
-    s_date_label = add_label(scr, "Heure non synchronisee", &lv_font_montserrat_28, 0x5B6168, -180);
+    s_time_label = add_label(scr, "-- h --", &font_fr_44, 0x1C1F23, -230);
+    s_date_label = add_label(scr, "Heure non synchronisée", &font_fr_28, 0x5B6168, -180);
     lv_timer_create(on_clock_tick, 1000, NULL);
 
-    add_label(scr, "home-dashboard", &lv_font_montserrat_48, 0x1C1F23, -80);
-    add_label(scr, status_text(status), &lv_font_montserrat_28,
+    add_label(scr, "home-dashboard", &font_fr_bold_28, 0x1C1F23, -80);
+    add_label(scr, status_text(status), &font_fr_28,
               status == SETTINGS_OK ? 0x0E6E63 : 0xB45309, 0);
 
-    s_wifi_label = add_label(scr, "Wi-Fi", &lv_font_montserrat_28, 0x1C1F23, 60);
-    s_api_label = add_label(scr, "Serveur", &lv_font_montserrat_28, 0x1C1F23, 110);
-    s_data_label = add_label(scr, "", &lv_font_montserrat_28, 0x5B6168, 160);
+    s_wifi_label = add_label(scr, "Wi-Fi", &font_fr_28, 0x1C1F23, 60);
+    s_api_label = add_label(scr, "Serveur", &font_fr_28, 0x1C1F23, 110);
+    s_data_label = add_label(scr, "", &font_fr_28, 0x5B6168, 160);
+    // Every character class the fr-CA fonts add, plus LVGL icons: check them on screen.
+    add_label(scr, "Œufs, crème brûlée, « ½ tasse » – août… ‹ › l’été • -4 °C  "
+                   LV_SYMBOL_WIFI " " LV_SYMBOL_SETTINGS " " LV_SYMBOL_OK,
+              &font_fr_20, 0x1C1F23, 230);
 
     bsp_display_unlock();
 

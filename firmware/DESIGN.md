@@ -20,7 +20,7 @@ Mockups: [Suivi quotidien – écrans M5Tab5](https://claude.ai/artifact/2Yp7k4n
 
 - No shadows, no gradients. Radius 16 cards, 12 buttons, 8 chips.
 - Touch targets ≥ 56 px. List rows 64 px. Checkbox indicator 40 px.
-- **Font:** Montserrat 14 / 16 / 18 / 20 / 24 / 28 / 32 / 44. LVGL's built-in Montserrat is ASCII only: generate the fonts with `lv_font_conv` for `0x20-0x7F,0xA0-0xFF` plus `0x2019 ’`, `0x2013 –`, `0x2022 •`, `0x00B0 °` so French text renders.
+- **Font:** Montserrat Medium 14 / 16 / 18 / 20 / 24 / 28 / 32 / 44 (`font_fr_<size>`, with LVGL's `LV_SYMBOL_*` icons) and Montserrat Bold 24 / 26 / 28 (`font_fr_bold_<size>`, no icons), in [components/fonts](components/fonts). LVGL's built-in Montserrat is ASCII only. Characters: Latin-1 (accents, « », °, ½), Œ œ, – — ‘ ’ “ ” • … ‹ ›. Anything else (✓, emoji, U+202F narrow no-break space) does not render: use `LV_SYMBOL_OK` for ✓.
 - Dates and day names are formatted in French by the firmware (« Samedi 19 décembre », « 19 h »): C has no fr-CA locale.
 
 ## Shift and school styles (from API enums)

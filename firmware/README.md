@@ -26,7 +26,7 @@ Works over SSH: build, flash and the serial monitor need no display on the Mac.
 
 The board support package logs "Long filenames on SD card are disabled" at every boot: it tests a setting ESP-IDF 5.5 no longer has. Long names are on (`CONFIG_FATFS_LFN_HEAP` in sdkconfig.defaults).
 
-Next steps, in order: the Accueil screen, fr-CA fonts with accents (`lv_font_conv`, see [DESIGN.md](DESIGN.md)).
+Next steps, in order: the Accueil screen.
 
 ### Wi-Fi
 
@@ -42,7 +42,7 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 
 - SNTP against `pool.ntp.org`, started each time Wi-Fi gets an address (lwIP waits a long time to retry a request sent before the network is up), then re-synced every hour. First sync: about 11 s after boot.
 - The time zone is `time.timezone` from settings.json, applied at boot. Until the first sync the screen shows « -- h -- ».
-- Text comes from [main/fr_format.c](main/fr_format.c): « 14 h 05 » (24 h) or « 2 h 05 p.m. » (12 h), « Samedi 19 décembre », « Lundi 1er décembre ». Month names with accents (février, août, décembre) need the generated fonts: the built-in ones drop the accented letters.
+- Text comes from [main/fr_format.c](main/fr_format.c): « 14 h 05 » (24 h) or « 2 h 05 p.m. » (12 h), « Samedi 19 décembre », « Lundi 1er décembre ».
 - Not used yet: the Tab5's RX8130CE real-time clock (battery-backed). The BSP has no driver for it; reading it at boot would give the time before Wi-Fi is up, or without Wi-Fi.
 
 ### Dashboard fetch
@@ -51,6 +51,15 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 - The response is parsed into fixed-size structs (`dashboard_t`): unknown enum values become `UNKNOWN`, `null` temperatures `DASH_NONE`, long names are cut on a UTF-8 character boundary. Ids must fit whole (47 bytes) or the item is skipped, since they are sent back in `PUT /intake`. Only the first 6 categories of a meal are kept.
 - Each good response is saved to `cache/dashboard.json` on the card (written to `dashboard.tmp`, then renamed; skipped when unchanged). At boot that copy is shown before Wi-Fi is up, marked offline until a fetch succeeds.
 - ESP-IDF's HTTP client logs a few `E` lines when the server refuses the connection: expected while the Mac mini is down.
+
+### Fonts
+
+[components/fonts](components/fonts) holds the fr-CA fonts (sizes and characters: [DESIGN.md](DESIGN.md)). Every label uses them: the screen's default is `font_fr_20`, and LVGL's built-in fonts are only kept as LVGL's own fallback.
+
+- `source/`: Montserrat Medium and Bold from the [Montserrat project](https://github.com/JulietaUla/Montserrat), and the FontAwesome file LVGL builds its icons from (lvgl `release/v9.4`, `scripts/built_in_font`). All SIL Open Font License 1.1.
+- `src/`: the generated C files, committed: building the firmware does not need Node.
+- To add a size or a character: edit [components/fonts/generate.sh](components/fonts/generate.sh), run it (needs Node; it fetches `lv_font_conv` 1.5.3 with npx), add the declaration to `include/fonts.h`, and commit `src/`.
+- Together the 11 fonts take about 470 KB of flash.
 
 ## Settings (microSD)
 

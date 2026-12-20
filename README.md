@@ -38,4 +38,4 @@ Design mockups: [Suivi quotidien – écrans M5Tab5](https://claude.ai/artifact/
 
 ## Notes
 
-- LVGL's built-in Montserrat fonts are ASCII-only: regenerate them with `lv_font_conv` for the range `0x20-0x7F,0xA0-0xFF` (plus `’ – •`) so French accents render.
+- LVGL's built-in Montserrat fonts are ASCII-only: the firmware uses its own fr-CA fonts, generated with `lv_font_conv` (see [firmware/DESIGN.md](firmware/DESIGN.md)).
