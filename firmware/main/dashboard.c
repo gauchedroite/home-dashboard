@@ -153,7 +153,7 @@ static void read_meals(const cJSON *meals, dashboard_t *d)
         }
         d->n_meals++;
     }
-    // Only what each card shows, so the count « 3 / 5 » and the boxes agree.
+    // Only what each card shows: the rest would have no box.
     for (int k = 0; k < d->n_meals; k++) {
         int max = dash_card_columns(k, d->n_meals) * DASH_ROWS_PER_COLUMN;
         if (d->meals[k].n_categories > max) d->meals[k].n_categories = max;

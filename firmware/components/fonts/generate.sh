@@ -30,7 +30,7 @@ gen() { # name size font [with-symbols]
 for size in 14 16 18 20 24 28 32 44; do
     gen "font_fr_$size" "$size" Montserrat-Medium.ttf symbols
 done
-for size in 24 26 28; do
+for size in 24 26 28 32; do
     gen "font_fr_bold_$size" "$size" Montserrat-Bold.ttf
 done
 

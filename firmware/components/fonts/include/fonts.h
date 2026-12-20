@@ -16,6 +16,7 @@ LV_FONT_DECLARE(font_fr_44)
 LV_FONT_DECLARE(font_fr_bold_24)
 LV_FONT_DECLARE(font_fr_bold_26)
 LV_FONT_DECLARE(font_fr_bold_28)
+LV_FONT_DECLARE(font_fr_bold_32)
 
 // Icon fonts (FontAwesome 5 Solid only): draw with a label, coloured by text_color.
 LV_FONT_DECLARE(font_weather_56)

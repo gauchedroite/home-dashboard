@@ -23,7 +23,7 @@
 #define IDLE_BACK_TO_TODAY_MS (5 * 60 * 1000) // a past day left on screen goes back to today
 
 typedef struct {
-    lv_obj_t *card, *square, *name, *count, *rows_box;
+    lv_obj_t *card, *square, *name, *rows_box;
     lv_obj_t *rows[DASH_MAX_CATEGORIES], *row_names[DASH_MAX_CATEGORIES], *checks[DASH_MAX_CATEGORIES];
 } meal_ui_t;
 
@@ -106,14 +106,6 @@ static void on_next(lv_event_t *e)
     api_show_date(date); // the API turns the server's today back into "today"
 }
 
-static void update_count(int m)
-{
-    const dash_meal_t *meal = &s_shown.meals[m];
-    int done = 0;
-    for (int k = 0; k < meal->n_categories; k++) done += meal->categories[k].checked;
-    lv_label_set_text_fmt(ui.meals[m].count, "%d / %d", done, meal->n_categories);
-}
-
 static void on_check(lv_event_t *e)
 {
     lv_obj_t *box = lv_event_get_target(e);
@@ -124,7 +116,6 @@ static void on_check(lv_event_t *e)
     bool checked = lv_obj_has_state(box, LV_STATE_CHECKED);
     dash_category_t *cat = &s_shown.meals[m].categories[k];
     cat->checked = checked;
-    update_count(m);
     // Queued (and saved on the card) first, so a refresh can't undo it on screen.
     intake_set(s_shown.date, s_shown.meals[m].id, cat->id, checked);
     api_refresh_now();
@@ -431,13 +422,12 @@ static void build_meals(lv_obj_t *scr)
 
         lv_obj_t *head = styled_box(card, &st_card_head);
         mu->square = ui_box(head);
-        lv_obj_set_size(mu->square, 14, 14);
-        lv_obj_set_style_radius(mu->square, 4, 0);
+        lv_obj_set_size(mu->square, 20, 20);
+        lv_obj_set_style_radius(mu->square, 5, 0);
         lv_obj_set_style_bg_opa(mu->square, LV_OPA_COVER, 0);
-        mu->name = ui_label(head, &font_fr_bold_24, C_TEXT);
+        mu->name = ui_label(head, &font_fr_bold_32, C_TEXT); // as big as the foods, bolder
         lv_obj_set_flex_grow(mu->name, 1);
         lv_label_set_long_mode(mu->name, LV_LABEL_LONG_MODE_DOTS);
-        mu->count = ui_label(head, &font_fr_18, C_MUTED);
 
         // The rows fill a column of 7, then the next (a 2-column card: Dîner/Souper).
         mu->rows_box = ui_box(card);
@@ -621,7 +611,6 @@ static void fill_meals(void)
         }
         lv_obj_set_style_bg_color(mu->square, lv_color_hex(meal->color), 0);
         lv_label_set_text(mu->name, meal->name);
-        update_count(m);
         for (int k = 0; k < DASH_MAX_CATEGORIES; k++) {
             bool row = k < meal->n_categories;
             ui_show(mu->rows[k], row);

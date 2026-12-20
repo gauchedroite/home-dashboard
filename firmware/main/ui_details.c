@@ -53,7 +53,7 @@ static void add_section(const cat_section_t *sec)
     lv_obj_t *card = ui_box(s_sections);
     lv_obj_add_style(card, &st_card, 0);
     lv_obj_remove_local_style_prop(card, LV_STYLE_WIDTH, 0);
-    lv_obj_t *t = ui_label(card, &font_fr_bold_24, C_TEXT);
+    lv_obj_t *t = ui_label(card, &font_fr_bold_32, C_TEXT);
     lv_label_set_text(t, sec->title);
 
     if (sec->is_text) {
@@ -219,16 +219,16 @@ static void init_styles(void)
     lv_style_set_flex_flow(&st_card, LV_FLEX_FLOW_COLUMN);
 
     lv_style_init(&st_chip);
-    lv_style_set_text_font(&st_chip, &font_fr_18);
+    lv_style_set_text_font(&st_chip, &font_fr_32); // the size of Accueil's food names
     lv_style_set_bg_opa(&st_chip, LV_OPA_COVER);
     lv_style_set_bg_color(&st_chip, lv_color_hex(C_GROUND));
-    lv_style_set_radius(&st_chip, 10);
-    lv_style_set_pad_hor(&st_chip, 14);
+    lv_style_set_radius(&st_chip, 12);
+    lv_style_set_pad_hor(&st_chip, 18);
     lv_style_set_pad_ver(&st_chip, 10);
 
-    lv_style_init(&st_text); // paragraphs and list items: 17 px, 1.4 line height
-    lv_style_set_text_font(&st_text, &font_fr_18);
-    lv_style_set_text_line_space(&st_text, 6);
+    lv_style_init(&st_text); // paragraphs and list items: 32 px like Accueil's food names
+    lv_style_set_text_font(&st_text, &font_fr_32);
+    lv_style_set_text_line_space(&st_text, 8);
     lv_style_set_width(&st_text, LV_PCT(100));
 }
 
