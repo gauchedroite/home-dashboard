@@ -662,6 +662,7 @@ static void on_back(lv_event_t *e)
 {
     close_editor(false);
     if (s_back) lv_screen_load(s_back);
+    api_refresh_now(); // leaving Paramètres doubles as a manual fetch
 }
 
 static void build_header(lv_obj_t *scr)
