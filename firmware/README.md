@@ -91,6 +91,7 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 - The mockup's battery level is left out: the BSP has no battery reading.
 - « Redémarrer » needs a second tap within 4 s.
 - Screen power ([main/power.c](main/power.c)): after `display.dim_after_minutes` without a touch the backlight drops to 5 %, after `display.sleep_after_minutes` it turns off. While it is off, a transparent layer catches the first touch, which only wakes the screen.
+- While it is off LVGL does not redraw; the whole screen is redrawn before the backlight comes back. The panel itself stays on: on the ST7123 (this Tab5) touch and display are one chip, and the display-off command stops touch too, so nothing could wake the screen (tested). The ST7123 has no sleep-in command either.
 
 ### Dashboard fetch
 

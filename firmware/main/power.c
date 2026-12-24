@@ -18,11 +18,21 @@ static lv_obj_t *s_catcher; // while off: swallows the waking touch
 static void set_level(level_t level)
 {
     int bright = g_settings.display.brightness;
+    // No redraws while off. Only redraws: the panel's display-off command would also
+    // stop the ST7123's touch, which shares the chip, and nothing could wake the screen.
+    lv_display_t *disp = lv_display_get_default();
+    lv_timer_t *refr = lv_display_get_refr_timer(disp);
+    if (level != LEVEL_OFF && s_level == LEVEL_OFF) {
+        lv_obj_invalidate(lv_display_get_screen_active(disp));
+        lv_timer_resume(refr);
+        lv_refr_now(disp); // the current picture is in place before the backlight returns
+    }
     switch (level) {
     case LEVEL_ON: bsp_display_brightness_set(bright); break;
     case LEVEL_DIM: bsp_display_brightness_set(bright < DIM_PERCENT ? bright : DIM_PERCENT); break;
     case LEVEL_OFF: bsp_display_brightness_set(0); break;
     }
+    if (level == LEVEL_OFF && s_level != LEVEL_OFF) lv_timer_pause(refr);
     if (level == LEVEL_OFF && !s_catcher) {
         // On the top layer, over every screen: the first touch lands here, not on a
         // checkbox nobody could see.
