@@ -7,6 +7,7 @@
 #include <time.h>
 #include "api.h"
 #include "app.h"
+#include "battery.h"
 #include "bsp/esp-bsp.h"
 #include "clock.h"
 #include "esp_heap_caps.h"
@@ -141,6 +142,7 @@ void app_main(void)
     ui_home_create(lv_screen_active());
     bsp_display_unlock();
     update_problem();
+    battery_start(); // after the display: shares its I2C bus
 
     // After the screen is up, so a slow or silent C6 never leaves it blank.
     if (wifi_start(g_settings.wifi.ssid, g_settings.wifi.password, on_wifi_state)) {

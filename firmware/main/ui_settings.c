@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "api.h"
+#include "battery.h"
 #include "app.h"
 #include "bsp/esp-bsp.h"
 #include "esp_app_desc.h"
@@ -31,6 +32,7 @@ static struct {
     lv_obj_t *volume, *volume_value;
     lv_obj_t *button_bar, *tap_sound;
     lv_obj_t *timezone;
+    lv_obj_t *battery;
     lv_obj_t *about, *restart_label;
 } ui;
 
@@ -509,6 +511,32 @@ static void show_about(void)
     lv_label_set_text(ui.about, text);
 }
 
+// Battery: voltage and current now, then the mean current per screen level since boot.
+static void show_battery(void)
+{
+    battery_t b = battery_get();
+    if (!b.ok) {
+        lv_label_set_text(ui.battery, "Mesure indisponible");
+        return;
+    }
+    static const char *const names[3] = {"Allumé", "Atténué", "Éteint"};
+    char text[200];
+    int mv = (int)(b.volts * 1000 + 0.5f);
+    int n = snprintf(text, sizeof(text), "%d,%02d V · %d mA maintenant", mv / 1000, mv % 1000 / 10,
+                     (int)(b.amps * 1000));
+    for (int i = 0; i < 3; i++) {
+        if (b.minutes[i] < 1) continue;
+        n += snprintf(text + n, sizeof(text) - n, "\n%s : %d mA en moyenne, %d min", names[i],
+                      (int)(b.mean[i] * 1000), (int)b.minutes[i]);
+    }
+    lv_label_set_text(ui.battery, text);
+}
+
+static void on_battery_timer(lv_timer_t *t)
+{
+    if (lv_screen_active() == s_scr) show_battery();
+}
+
 // ---------------------------------------------------------------- building
 
 static void init_styles(void)
@@ -743,6 +771,11 @@ static void build_inputs_time(lv_obj_t *col)
     lv_obj_t *g = group(c, "Fuseau horaire", NULL);
     ui.timezone = dropdown(g, on_zone, NULL);
 
+    c = card(col, "Batterie");
+    ui.battery = ui_label(c, &font_fr_16, C_MUTED);
+    lv_obj_set_style_text_line_space(ui.battery, 4, 0);
+    lv_timer_create(on_battery_timer, 2000, NULL);
+
     c = card(col, NULL);
     lv_obj_set_flex_flow(c, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(c, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
@@ -813,6 +846,7 @@ void ui_settings_open(void)
     if (!s_scr) build();
     s_back = lv_screen_active();
     load_values();
+    show_battery();
     lv_screen_load(s_scr);
 }
 

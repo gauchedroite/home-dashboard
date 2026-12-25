@@ -10,9 +10,9 @@ static const char *TAG = "power";
 #define DIM_PERCENT 5 // or the brightness itself, if that is lower
 #define CHECK_MS 500
 
-typedef enum { LEVEL_ON, LEVEL_DIM, LEVEL_OFF } level_t;
+typedef power_level_t level_t;
 
-static level_t s_level = LEVEL_ON;
+static volatile level_t s_level = LEVEL_ON;
 static lv_obj_t *s_catcher; // while off: swallows the waking touch
 
 static void set_level(level_t level)
@@ -68,6 +68,11 @@ void power_start(void)
 {
     set_level(LEVEL_ON);
     lv_timer_create(on_timer, CHECK_MS, NULL);
+}
+
+power_level_t power_level(void)
+{
+    return s_level;
 }
 
 void power_apply(void)

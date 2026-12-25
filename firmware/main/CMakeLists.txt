@@ -1,1 +1,1 @@
-idf_component_register(SRCS "main.c" "settings.c" "wifi.c" "clock.c" "fr_format.c" "dashboard.c" "api.c" "intake.c" "ui_home.c" "ui_common.c" "ui_settings.c" "power.c" "schedule.c" "ui_schedule.c" "category.c" "ui_details.c" "history.c" "ui_history.c" INCLUDE_DIRS ".")
+idf_component_register(SRCS "main.c" "settings.c" "wifi.c" "clock.c" "fr_format.c" "dashboard.c" "api.c" "intake.c" "ui_home.c" "ui_common.c" "ui_settings.c" "power.c" "battery.c" "schedule.c" "ui_schedule.c" "category.c" "ui_details.c" "history.c" "ui_history.c" INCLUDE_DIRS ".")
