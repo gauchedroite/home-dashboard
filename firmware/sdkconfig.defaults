@@ -43,3 +43,17 @@ CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D1_4BIT_BUS_SLOT_1=10
 CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D2_4BIT_BUS_SLOT_1=9
 CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D3_4BIT_BUS_SLOT_1=8
 CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE=15
+
+# Power management: lets power.c lower the CPU speed while the screen is off. Light sleep
+# stays off (the MIPI DSI bus forbids it while the panel exists).
+CONFIG_PM_ENABLE=y
+# Their light-sleep code goes to internal RAM, which esp_hosted has nearly used up: with
+# them the timer task could not get its stack at boot (boot loop). No light sleep here.
+# The Wi-Fi options select the others; Wi-Fi runs on the C6, not here.
+# CONFIG_ESP_WIFI_SLP_IRAM_OPT is not set
+# CONFIG_WIFI_RMT_SLP_IRAM_OPT is not set
+# CONFIG_PM_SLP_IRAM_OPT is not set
+# CONFIG_PM_SLEEP_FUNC_IN_IRAM is not set
+# Internal RAM headroom (esp_hosted leaves little before app_main): FreeRTOS code runs
+# from flash instead.
+CONFIG_FREERTOS_PLACE_FUNCTIONS_INTO_FLASH=y

@@ -93,6 +93,8 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 - Retour also wakes the API task: pending changes go out and `/dashboard` is fetched, a manual refresh.
 - Screen power ([main/power.c](main/power.c)): after `display.dim_after_minutes` without a touch the backlight drops to 5 %, after `display.sleep_after_minutes` it turns off. While it is off, a transparent layer catches the first touch, which only wakes the screen.
 - While it is off LVGL does not redraw; the whole screen is redrawn before the backlight comes back. The panel itself stays on: on the ST7123 (this Tab5) touch and display are one chip, and the display-off command stops touch too, so nothing could wake the screen (tested). The ST7123 has no sleep-in command either.
+- While it is off the CPU runs at 40 MHz instead of 360 (`esp_pm_configure`, `CONFIG_PM_ENABLE`): éteint went from 86 to 71 mA. The DPI driver holds a max-CPU-speed lock while the panel exists, so lowering the maximum is the only way. Below 360 MHz the DPI DMA can't read the frame buffer from PSRAM fast enough: about 24 "lcd.dsi: … underrun happens" errors a second on the serial console while the screen is off. Harmless (nothing is shown, touch still wakes it); they come from an ISR log that `esp_log_level_set` can't silence. Light sleep is impossible: the MIPI DSI bus forbids it while the panel exists.
+- Internal RAM is tight (esp_hosted takes most of it). Power management's light-sleep code in IRAM made the boot loop (no stack for the timer task), so the `*_SLP_IRAM_OPT` options are off and FreeRTOS code runs from flash (`sdkconfig.defaults`).
 
 ### Dashboard fetch
 
