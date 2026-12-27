@@ -88,7 +88,7 @@ bool app_settings_changed(unsigned changes)
     if (changes & CHANGED_TIME) {
         setenv("TZ", g_settings.time.timezone, 1);
         tzset();
-        ui_home_refresh(); // dates and shift hours
+        ui_home_refresh(); // dates
     }
     update_problem();
     return saved;

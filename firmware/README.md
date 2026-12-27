@@ -48,14 +48,14 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 
 ### Accueil
 
-- Layout from [DESIGN.md](DESIGN.md) and the mockup: header (date, shift or « JOUR PASSÉ », the time, weather and the next day, ‹ › Historique Paramètres), offline banner, the meal cards: AM (one column, up to 7 rows) and PM (two columns wide, up to 14 rows: 7, then the next 7 on the right). With 3 meals each gets one column of 7 ([main/dashboard.c](main/dashboard.c), `dash_card_columns()`).
+- Layout from [DESIGN.md](DESIGN.md) and the mockup: header (shift circle, date, time, « JOUR PASSÉ » below on a past day, weather, ‹ › Historique Paramètres), offline banner, the meal cards: AM (one column, up to 7 rows) and PM (two columns wide, up to 14 rows: 7, then the next 7 on the right). With 3 meals each gets one column of 7 ([main/dashboard.c](main/dashboard.c), `dash_card_columns()`).
 - The time is « 14:35 » (HH:MM, always 24 h: the device has no 12 h mode), 44 px, between the date and the weather; « --:-- » until the clock is set. The mockup's second forecast tile was dropped to make room: the gap is 176 px, the time 108 px.
 - Weather icons are FontAwesome glyphs in `font_weather_56` (one per `weather.icon`, codes in `components/fonts/include/fonts.h`), drawn white like the mockup's line icons.
 - A checkbox changes on screen at once and goes into the queue (see Offline). The API task sends the queue before each fetch, so a fetch never brings back the old value; pending changes are also laid over any fetched or cached day.
 - ‹ › fetch `/dashboard?date=`; › is disabled on today. A past day left alone for 5 minutes goes back to today. Just after midnight (once the clock is set) today is fetched again.
 - The banner shows one cause, in this order: a settings problem (no card, no or bad `settings.json`, no `api.url`), the Wi-Fi state, then « Serveur injoignable »; then how old the data is, and whether changes are waiting.
 - LVGL's own memory pool is 512 KB in PSRAM ([config/lv_attr.h](config/lv_attr.h), included from LVGL's headers through `CONFIG_LV_ATTRIBUTE_CUSTOM_INCLUDE`). It was 64 KB of internal RAM, which Accueil alone filled: a full pool fails silently, and a large glyph that can't get its buffer is drawn only in part (the weather icon once showed its top third). The repeated parts still use shared `lv_style_t`s, as DESIGN.md asks. The boot log prints the pool use after Accueil is built: 8% today.
-- The header's date, shift and weather area opens Horaire; a category's name (the whole row left of its box) opens Détails.
+- The header's date, time and weather area opens Horaire; a category's name (the whole row left of its box) opens Détails.
 - The Historique button opens Historique.
 - Not done: the 1–6 button bar (the 6-key keyboard is not decided).
 

@@ -19,7 +19,8 @@
 #include "ui_schedule.h"
 #include "ui_settings.h"
 
-#define FORECAST_TILES 1 // the next day only: the clock needs the room
+#define C_SHIFT_DAY 0x4ADE80
+#define C_SHIFT_NIGHT 0xF97316
 #define IDLE_BACK_TO_TODAY_MS (5 * 60 * 1000) // a past day left on screen goes back to today
 
 typedef struct {
@@ -28,9 +29,8 @@ typedef struct {
 } meal_ui_t;
 
 static struct {
-    lv_obj_t *date, *shift_line, *shift_dot, *shift_text, *past_line;
-    lv_obj_t *clock_area, *clock;
-    lv_obj_t *weather, *w_icon, *w_temp, *w_text, *w_minmax, *tiles[FORECAST_TILES], *tile_day[FORECAST_TILES], *tile_temp[FORECAST_TILES];
+    lv_obj_t *shift_dot, *date, *clock, *past_line;
+    lv_obj_t *weather, *w_icon, *w_temp;
     lv_obj_t *btn_prev, *btn_next;
     lv_obj_t *banner, *banner_text;
     lv_obj_t *waiting;
@@ -195,25 +195,27 @@ static void build_header(lv_obj_t *scr)
     lv_obj_set_style_pad_hor(h, 24, 0);
     ui_flex(h, LV_FLEX_FLOW_ROW, 20, LV_FLEX_ALIGN_CENTER);
 
-    // One area: date, shift and weather. Opens Horaire.
+    // One area, up to the buttons: shift circle, date, time and weather. Opens Horaire.
     lv_obj_t *area = ui_box(h);
     lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(area, on_schedule, LV_EVENT_CLICKED, NULL);
     lv_obj_set_height(area, LV_PCT(100));
     lv_obj_set_flex_grow(area, 1);
-    ui_flex(area, LV_FLEX_FLOW_ROW, 24, LV_FLEX_ALIGN_CENTER);
+    ui_flex(area, LV_FLEX_FLOW_ROW, 20, LV_FLEX_ALIGN_CENTER);
 
     lv_obj_t *left = ui_box(area);
-    ui_flex(left, LV_FLEX_FLOW_COLUMN, 8, LV_FLEX_ALIGN_START);
-    ui.date = ui_label(left, &font_fr_bold_28, 0xFFFFFF);
-
-    ui.shift_line = ui_box(left);
-    ui_flex(ui.shift_line, LV_FLEX_FLOW_ROW, 8, LV_FLEX_ALIGN_CENTER);
-    ui.shift_dot = ui_box(ui.shift_line);
-    lv_obj_set_size(ui.shift_dot, 10, 10);
+    ui_flex(left, LV_FLEX_FLOW_COLUMN, 4, LV_FLEX_ALIGN_START);
+    lv_obj_t *line = ui_box(left);
+    ui_flex(line, LV_FLEX_FLOW_ROW, 12, LV_FLEX_ALIGN_CENTER);
+    ui.shift_dot = ui_box(line);
+    lv_obj_set_size(ui.shift_dot, 24, 24);
     lv_obj_set_style_radius(ui.shift_dot, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_opa(ui.shift_dot, LV_OPA_COVER, 0);
-    ui.shift_text = ui_label(ui.shift_line, &font_fr_16, C_HEADER_TEXT2);
+    ui_show(ui.shift_dot, false);
+    ui.date = ui_label(line, &font_fr_44, 0xFFFFFF);
+    ui.clock = ui_label(line, &font_fr_44, 0xFFFFFF);
+    lv_label_set_text(ui.clock, "--:--");
+    lv_obj_set_style_margin_left(ui.clock, 12, 0); // 24 px from the date
 
     ui.past_line = ui_box(left);
     ui_flex(ui.past_line, LV_FLEX_FLOW_ROW, 8, LV_FLEX_ALIGN_CENTER);
@@ -227,44 +229,15 @@ static void build_header(lv_obj_t *scr)
     lv_obj_t *hint = ui_label(ui.past_line, &font_fr_16, C_HEADER_TEXT2);
     lv_label_set_text(hint, "Touchez › pour revenir à aujourd’hui");
 
-    // The time, centred in the space between the date and the weather.
-    ui.clock_area = ui_box(area);
-    lv_obj_set_height(ui.clock_area, LV_PCT(100));
-    lv_obj_set_flex_grow(ui.clock_area, 1);
-    ui.clock = ui_label(ui.clock_area, &font_fr_44, 0xFFFFFF);
-    lv_label_set_text(ui.clock, "--:--");
-    lv_obj_center(ui.clock);
-
-    ui.weather = ui_box(area);
+    // Centred in the free space between the time and the buttons.
+    lv_obj_t *space = ui_box(area);
+    lv_obj_set_height(space, LV_PCT(100));
+    lv_obj_set_flex_grow(space, 1);
+    ui.weather = ui_box(space);
+    lv_obj_center(ui.weather);
     ui_flex(ui.weather, LV_FLEX_FLOW_ROW, 14, LV_FLEX_ALIGN_CENTER);
     ui.w_icon = ui_label(ui.weather, &font_weather_56, 0xFFFFFF);
     ui.w_temp = ui_label(ui.weather, &font_fr_44, 0xFFFFFF);
-    lv_obj_t *wcol = ui_box(ui.weather);
-    ui_flex(wcol, LV_FLEX_FLOW_COLUMN, 4, LV_FLEX_ALIGN_START);
-    ui.w_text = ui_label(wcol, &font_fr_16, 0xFFFFFF);
-    lv_label_set_long_mode(ui.w_text, LV_LABEL_LONG_MODE_DOTS);
-    lv_obj_set_style_max_width(ui.w_text, 200, 0);
-    ui.w_minmax = ui_label(wcol, &font_fr_16, C_HEADER_TEXT2);
-    lv_obj_t *tiles = ui_box(ui.weather);
-    ui_flex(tiles, LV_FLEX_FLOW_ROW, 8, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_margin_left(tiles, 6, 0);
-    for (int i = 0; i < FORECAST_TILES; i++) {
-        lv_obj_t *t = ui.tiles[i] = ui_box(tiles);
-        lv_obj_set_width(t, 56);
-        lv_obj_set_style_pad_ver(t, 6, 0);
-        lv_obj_set_style_radius(t, 10, 0);
-        lv_obj_set_style_bg_opa(t, LV_OPA_COVER, 0);
-        lv_obj_set_style_bg_color(t, lv_color_hex(C_HEADER_BTN), 0);
-        ui_flex(t, LV_FLEX_FLOW_COLUMN, 4, LV_FLEX_ALIGN_CENTER);
-        lv_obj_set_flex_align(t, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        ui.tile_day[i] = ui_label(t, &font_fr_14, C_HEADER_TEXT2);
-        ui.tile_temp[i] = ui_label(t, &font_fr_18, 0xFFFFFF);
-    }
-
-    lv_obj_t *divider = ui_box(h);
-    lv_obj_set_size(divider, 2, 56);
-    lv_obj_set_style_bg_opa(divider, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(divider, lv_color_hex(C_HEADER_BTN_BORDER), 0);
 
     lv_obj_t *buttons = ui_box(h);
     ui_flex(buttons, LV_FLEX_FLOW_ROW, 12, LV_FLEX_ALIGN_CENTER);
@@ -491,70 +464,20 @@ static void fill_header(void)
 
     bool past = d->date[0] && !s_info.is_today;
     ui_show(ui.past_line, past);
-    char start[16], end[16];
-    fr_format_hour(start, sizeof(start), d->shift.start);
-    fr_format_hour(end, sizeof(end), d->shift.end);
-    uint32_t dot = 0;
-    switch (d->shift.type) {
-    case DASH_SHIFT_DAY:
-        snprintf(text, sizeof(text), "Quart de jour · %s à %s", start, end);
-        dot = 0xFCD34D;
-        break;
-    case DASH_SHIFT_NIGHT:
-        snprintf(text, sizeof(text), "Quart de nuit ce soir · %s à %s", start, end);
-        dot = 0xA5B4FC;
-        break;
-    case DASH_SHIFT_VACATION:
-        snprintf(text, sizeof(text), "Vacances");
-        dot = 0x6EE7B7;
-        break;
-    case DASH_SHIFT_OFF:
-        snprintf(text, sizeof(text), "Congé");
-        dot = 0x9CA3AF;
-        break;
-    default:
-        text[0] = '\0';
-        break;
-    }
-    ui_show(ui.shift_line, !past && text[0]);
-    lv_label_set_text(ui.shift_text, text);
-    lv_obj_set_style_bg_color(ui.shift_dot, lv_color_hex(dot), 0);
+    // The daughter's shift on the date shown: green for day, orange for night, no circle
+    // otherwise. The hours are on Horaire.
+    bool day = d->shift.type == DASH_SHIFT_DAY, night = d->shift.type == DASH_SHIFT_NIGHT;
+    ui_show(ui.shift_dot, day || night);
+    lv_obj_set_style_bg_color(ui.shift_dot, lv_color_hex(day ? C_SHIFT_DAY : C_SHIFT_NIGHT), 0);
 
     ui_show(ui.weather, d->has_weather);
     if (d->has_weather) {
         ui_show(ui.w_icon, d->now.has_now);
         ui_show(ui.w_temp, d->now.has_now);
-        ui_show(ui.w_text, d->now.has_now && d->now.text[0]);
         if (d->now.has_now) {
             lv_label_set_text(ui.w_icon, weather_glyph(d->now.icon));
             fr_temp(d->now.temp, text, sizeof(text));
             lv_label_set_text(ui.w_temp, text);
-            lv_label_set_text(ui.w_text, d->now.text);
-        }
-        char max[12], min[12];
-        fr_temp(d->today_max, max, sizeof(max));
-        fr_temp(d->today_min, min, sizeof(min));
-        if (d->today_max != DASH_NONE && d->today_min != DASH_NONE) {
-            snprintf(text, sizeof(text), "Max %s · Min %s", max, min);
-        } else if (d->today_max != DASH_NONE) {
-            snprintf(text, sizeof(text), "Max %s", max);
-        } else if (d->today_min != DASH_NONE) {
-            snprintf(text, sizeof(text), "Min %s", min);
-        } else {
-            text[0] = '\0';
-        }
-        lv_label_set_text(ui.w_minmax, text);
-        ui_show(ui.w_minmax, text[0]);
-
-        static const char *const DAYS[] = {"DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"};
-        for (int i = 0; i < FORECAST_TILES; i++) {
-            bool has = i < d->n_forecast && fr_parse_date(d->forecast[i].date, &t);
-            ui_show(ui.tiles[i], has);
-            if (!has) continue;
-            lv_label_set_text(ui.tile_day[i], DAYS[t.tm_wday]);
-            int temp = d->forecast[i].max != DASH_NONE ? d->forecast[i].max : d->forecast[i].min;
-            fr_temp(temp, text, sizeof(text));
-            lv_label_set_text(ui.tile_temp[i], text);
         }
     }
 
