@@ -4,12 +4,17 @@
 #include <string.h>
 
 static const char *const DAYS[] = {
-    "Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi",
+    "Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.",
 };
 
 static const char *const MONTHS[] = {
     "janvier", "février", "mars", "avril", "mai", "juin",
     "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+};
+
+static const char *const MONTHS_SHORT[] = {
+    "janv.", "févr.", "mars", "avr.", "mai", "juin",
+    "juill.", "août", "sept.", "oct.", "nov.", "déc.",
 };
 
 void fr_format_time(char *out, size_t size, const struct tm *t)
@@ -25,7 +30,7 @@ void fr_format_clock(char *out, size_t size, const struct tm *t)
 void fr_format_date(char *out, size_t size, const struct tm *t)
 {
     snprintf(out, size, "%s %d%s %s", DAYS[t->tm_wday % 7], t->tm_mday,
-             t->tm_mday == 1 ? "er" : "", MONTHS[t->tm_mon % 12]);
+             t->tm_mday == 1 ? "er" : "", MONTHS_SHORT[t->tm_mon % 12]);
 }
 
 void fr_format_hour(char *out, size_t size, const char *hhmm)

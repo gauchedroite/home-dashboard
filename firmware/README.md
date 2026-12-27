@@ -43,12 +43,12 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 
 - SNTP against `pool.ntp.org`, started each time Wi-Fi gets an address (lwIP waits a long time to retry a request sent before the network is up), then re-synced every hour. First sync: about 11 s after boot.
 - The time zone is `time.timezone` from settings.json, applied at boot. Until the first sync the screen shows « -- h -- ».
-- Text comes from [main/fr_format.c](main/fr_format.c): « 14 h 05 » (always 24 h), « Samedi 19 décembre », « Lundi 1er décembre ».
+- Text comes from [main/fr_format.c](main/fr_format.c): « 14 h 05 » (always 24 h), « Sam. 19 déc. », « Mar. 1er déc. ».
 - Not used yet: the Tab5's RX8130CE real-time clock (battery-backed). The BSP has no driver for it; reading it at boot would give the time before Wi-Fi is up, or without Wi-Fi.
 
 ### Accueil
 
-- Layout from [DESIGN.md](DESIGN.md) and the mockup: header (date, shift or « JOUR PASSÉ », the time, weather and the next day, ‹ › Historique Paramètres), offline banner, the meal cards: Déjeuner (one column, up to 7 rows) and Dîner/Souper (two columns wide, up to 14 rows: 7, then the next 7 on the right). With 3 meals each gets one column of 7 ([main/dashboard.c](main/dashboard.c), `dash_card_columns()`).
+- Layout from [DESIGN.md](DESIGN.md) and the mockup: header (date, shift or « JOUR PASSÉ », the time, weather and the next day, ‹ › Historique Paramètres), offline banner, the meal cards: AM (one column, up to 7 rows) and PM (two columns wide, up to 14 rows: 7, then the next 7 on the right). With 3 meals each gets one column of 7 ([main/dashboard.c](main/dashboard.c), `dash_card_columns()`).
 - The time is « 14:35 » (HH:MM, always 24 h: the device has no 12 h mode), 44 px, between the date and the weather; « --:-- » until the clock is set. The mockup's second forecast tile was dropped to make room: the gap is 176 px, the time 108 px.
 - Weather icons are FontAwesome glyphs in `font_weather_56` (one per `weather.icon`, codes in `components/fonts/include/fonts.h`), drawn white like the mockup's line icons.
 - A checkbox changes on screen at once and goes into the queue (see Offline). The API task sends the queue before each fetch, so a fetch never brings back the old value; pending changes are also laid over any fetched or cached day.
@@ -67,7 +67,7 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 
 ### Détails
 
-- Layout from the mockup: header (Retour, category name, meal chip, « Noté aujourd’hui » with the box, or « Noté samedi 19 décembre » on a past day), the API's sections as cards in two columns (scrolling if many), and « 7 derniers jours »: 7 tiles (✓ on teal, – on ground colour) and « 5 / 7 ».
+- Layout from the mockup: header (Retour, category name, meal chip, « Noté aujourd’hui » with the box, or « Noté sam. 19 déc. » on a past day), the API's sections as cards in two columns (scrolling if many), and « 7 derniers jours »: 7 tiles (✓ on teal, – on ground colour) and « 5 / 7 ».
 - Sections ([main/category.c](main/category.c)): `text` is a paragraph; `items` show as chips when all are 24 characters or fewer (characters, not bytes), otherwise as a bulleted list. At most 8 sections of 12 items are kept.
 - Data: `GET /categories/{id}?date=<the day Accueil shows>`, fetched when Détails opens, from its own task (not the API task), so a slow server never holds up Accueil. Not cached: offline it says « Détails indisponibles : serveur injoignable ».
 - The box works like Accueil's (same queue, sent at once, works offline). A tick shows on the day's tile at once; 1.5 s after any change the details are fetched again, since the server counts a day as logged if the category was ticked at any meal.

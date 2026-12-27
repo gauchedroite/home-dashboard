@@ -60,7 +60,7 @@ test('a removed category disappears from the dashboard but stays in history', ()
   assert.equal(call('PUT', '/intake/2026-12-19/diner-souper/poisson', { checked: true }).status, 404);
 });
 
-test('an old database gets Dîner and Souper merged into Dîner/Souper', () => {
+test('an old database gets Dîner and Souper merged into PM, and Déjeuner renamed AM', () => {
   const path = join(mkdtempSync(join(tmpdir(), 'hd-')), 'old.db');
   const old = new DatabaseSync(path);
   old.exec(`
@@ -80,7 +80,7 @@ test('an old database gets Dîner and Souper merged into Dîner/Souper', () => {
   const call = (p: string) => handle(db, 'GET', p.split('?')[0], new URL(p, 'http://x').searchParams, null) as { body: any };
   const dash = call('/dashboard?date=2026-12-19').body;
   assert.deepEqual(dash.meals.map((m: any) => [m.id, m.name, m.color]),
-    [['dejeuner', 'Déjeuner', '#B45309'], ['diner-souper', 'Dîner/Souper', '#0E6E63']]);
+    [['dejeuner', 'AM', '#B45309'], ['diner-souper', 'PM', '#0E6E63']]);
   assert.deepEqual(dash.meals[1].categories.map((c: any) => [c.id, c.checked]), [['b', false], ['a', false], ['c', true]]);
   assert.deepEqual(db.prepare("SELECT date, category_id FROM intake ORDER BY date").all().map((r: any) => [r.date, r.category_id]),
     [['2026-12-18', 'a'], ['2026-12-19', 'c']]);

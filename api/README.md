@@ -38,7 +38,7 @@ sudo ./scripts/api-service.sh uninstall   # keeps data/ and the log
 Open `http://<mac-mini>:8080/admin` from the laptop. French, plain HTML forms, no login (home network only).
 
 - **Horaire:** 4 weeks at a time, starting on a Sunday (like the family's paper calendars). Per day: the daughter's shift (Congé, Jour, Nuit, Vacances) with hours, and the grand-daughter's school day. Empty hours default to 07:00–15:00 for a day shift and 23:00–07:00 for a night shift. School « Auto » means school on weekdays and weekend on Saturday and Sunday, so only the exceptions need entering (pedagogical days, school holidays).
-- **Aliments:** the categories each meal offers, in display order (↑ ↓, Retirer, Ajouter), with a warning past what the tablet shows (7, or 14 for Dîner/Souper). Each category has a name, the meals that offer it and its detail sections, written as text:
+- **Aliments:** the categories each meal offers, in display order (↑ ↓, Retirer, Ajouter), with a warning past what the tablet shows (7, or 14 for PM). Each category has a name, the meals that offer it and its detail sections, written as text:
 
   ```
   ## Ce qui compte
@@ -65,7 +65,7 @@ Open `http://<mac-mini>:8080/admin` from the laptop. French, plain HTML forms, n
 - JSON over HTTP, UTF-8. Dates are `YYYY-MM-DD`, in the household's time zone.
 - Text the screen shows (names, details) comes ready to display in French. Things the firmware styles (weather icon, shift type, school status) come as enums, so the firmware picks the label, colour and icon.
 - Ids are stable strings. A category that is removed keeps its id in old intake records, so history still shows it.
-- Two meals: Déjeuner (`dejeuner`) and Dîner/Souper (`diner-souper`). Until December 2026 there were three (`dejeuner`, `diner`, `souper`); the server merges Dîner and Souper into Dîner/Souper when it opens an older database (foods and logged boxes move over).
+- Two meals: AM (`dejeuner`) and PM (`diner-souper`). Until December 2026 there were three (`dejeuner`, `diner`, `souper`); the server merges Dîner and Souper into PM when it opens an older database (foods and logged boxes move over).
 - Lists are short by design: at most 7 categories per meal, 14 for the second of 2 meals (its card on Accueil is 2 columns wide). The firmware shows the first 7 or 14 if there are more.
 
 ## Endpoints
@@ -97,7 +97,7 @@ Open `http://<mac-mini>:8080/admin` from the laptop. French, plain HTML forms, n
   "meals": [
     {
       "id": "dejeuner",
-      "name": "Déjeuner",
+      "name": "AM",
       "color": "#B45309",
       "categories": [
         { "id": "fruits", "name": "Fruits", "checked": true },
@@ -169,7 +169,7 @@ Names come with the data, so categories that have since been removed still show.
   "meals": [
     {
       "id": "dejeuner",
-      "name": "Déjeuner",
+      "name": "AM",
       "color": "#B45309",
       "rows": [
         { "id": "fruits", "name": "Fruits", "checked": [true, true, false, true, true, false, true] }

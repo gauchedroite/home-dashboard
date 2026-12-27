@@ -12,7 +12,7 @@ void fr_format_time(char *out, size_t size, const struct tm *t);
 // The clock on Accueil: "14:05", always 24 h.
 void fr_format_clock(char *out, size_t size, const struct tm *t);
 
-// "Samedi 19 décembre"; "Lundi 1er décembre" on the first of the month.
+// "Sam. 19 déc."; "Mar. 1er déc." on the first of the month.
 void fr_format_date(char *out, size_t size, const struct tm *t);
 
 // "23:00" -> "23 h", "07:30" -> "7 h 30"; anything else is copied as is.

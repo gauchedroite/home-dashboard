@@ -15,13 +15,13 @@ Mockups: [Suivi quotidien – écrans M5Tab5](https://claude.ai/artifact/2Yp7k4n
 | Muted text | `#5B616B` |
 | Header | background `#1C1F23`, text `#FFFFFF`, secondary text `#C9CDD3`, buttons `#2A2E34` with 2 px `#3A3F46` border, radius 12 |
 | Accent (checked, OK) | `#0E6E63` |
-| Meals | Déjeuner `#B45309` · Dîner/Souper `#0E6E63` (the API sends each meal's colour) |
+| Meals | AM `#B45309` · PM `#0E6E63` (the API sends each meal's colour) |
 | Offline banner | background `#FEF3C7`, text `#78350F` |
 
 - No shadows, no gradients. Radius 16 cards, 12 buttons, 8 chips.
 - Touch targets ≥ 56 px. List rows 64 px. Checkbox indicator 40 px.
 - **Font:** Montserrat Medium 14 / 16 / 18 / 20 / 24 / 28 / 32 / 44 (`font_fr_<size>`, with LVGL's `LV_SYMBOL_*` icons) and Montserrat Bold 24 / 26 / 28 (`font_fr_bold_<size>`, no icons), in [components/fonts](components/fonts). LVGL's built-in Montserrat is ASCII only. Characters: Latin-1 (accents, « », °, ½), Œ œ, – — ‘ ’ “ ” • … ‹ ›. Anything else (✓, emoji, U+202F narrow no-break space) does not render: use `LV_SYMBOL_OK` for ✓.
-- Dates and day names are formatted in French by the firmware (« Samedi 19 décembre », « 19 h »): C has no fr-CA locale.
+- Dates and day names are formatted in French by the firmware (« Sam. 19 déc. », « 19 h »): C has no fr-CA locale.
 
 ## Shift and school styles (from API enums)
 
@@ -41,7 +41,7 @@ Mockups: [Suivi quotidien – écrans M5Tab5](https://claude.ai/artifact/2Yp7k4n
 - Column: header 96 px · optional offline banner 44 px · body (grows) · optional 1–6 button bar 72 px (hidden by default, `input.show_button_bar`).
 - **Header:** one clickable area (date 28 px bold, today's shift on a second line, weather) opens Horaire. Weather: 56 px icon (one per `weather.icon` value, a FontAwesome glyph in `font_weather_56`; LVGL's symbols have none), temperature 44 px, condition text and « Max · Min », then the next day as a small tile. Between the date and the weather: the time, « 14:35 » (HH:MM, always 24 h), 44 px. On the right: ‹ › (previous / next day; › disabled on today), Historique, Paramètres, 60×60 buttons.
 - Past day: « JOUR PASSÉ » chip on the second line.
-- **Body:** a 3-column grid, 20 px gaps: Déjeuner takes one column, Dîner/Souper two (its rows in 2 columns of 7, a line between them). Card header 64 px: 20 px colour square, meal name 32 px bold (no « 3 / 5 » count). Then up to 7 rows of 64 px per column: category name 32 px (opens Détails) + checkbox.
+- **Body:** a 3-column grid, 20 px gaps: AM takes one column, PM two (its rows in 2 columns of 7, a line between them). Card header 64 px: 20 px colour square, meal name 32 px bold (no « 3 / 5 » count). Then up to 7 rows of 64 px per column: category name 32 px (opens Détails) + checkbox.
 
 ### Horaire (2-week schedule)
 - Header 88 px: Retour, title « 14 au 27 décembre », legend chips.

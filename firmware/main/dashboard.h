@@ -52,7 +52,7 @@ typedef struct {
 } dash_category_t;
 
 // Accueil's body has 3 columns: with 3 meals each gets one, with 2 meals the second
-// spans 2 (Dîner/Souper: 14 rows, in 2 columns of 7). Each column shows 7 categories;
+// spans 2 (PM: 14 rows, in 2 columns of 7). Each column shows 7 categories;
 // the parser keeps only what the meal's card shows. Same rule as the admin's maxPerMeal().
 int dash_card_columns(int meal_index, int n_meals);
 

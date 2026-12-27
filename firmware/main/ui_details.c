@@ -358,7 +358,7 @@ void ui_details_open(const char *date, bool is_today, const dash_meal_t *meal,
         struct tm t;
         char day[48] = "";
         if (fr_parse_date(date, &t)) fr_format_date(day, sizeof(day), &t);
-        if (day[0] >= 'A' && day[0] <= 'Z') day[0] += 'a' - 'A'; // « Noté samedi 19 décembre »
+        if (day[0] >= 'A' && day[0] <= 'Z') day[0] += 'a' - 'A'; // « Noté sam. 19 déc. »
         lv_label_set_text_fmt(s_check_text, "Noté %s", day);
     }
     lv_obj_set_state(s_check, LV_STATE_CHECKED, s_cur.checked);

@@ -47,9 +47,11 @@ CREATE TABLE IF NOT EXISTS school_days (
   status TEXT NOT NULL CHECK (status IN ('school', 'pedagogical', 'holiday', 'weekend'))
 );
 
-INSERT OR IGNORE INTO meals (id, name, color, position) VALUES
-  ('dejeuner',     'Déjeuner',     '#B45309', 1),
-  ('diner-souper', 'Dîner/Souper', '#0E6E63', 2);
+-- Meal names are only set here; the upsert renames them in existing databases.
+INSERT INTO meals (id, name, color, position) VALUES
+  ('dejeuner',     'AM', '#B45309', 1),
+  ('diner-souper', 'PM', '#0E6E63', 2)
+ON CONFLICT (id) DO UPDATE SET name = excluded.name;
 `;
 
 export function openDb(path: string): DatabaseSync {
@@ -61,7 +63,7 @@ export function openDb(path: string): DatabaseSync {
   return db;
 }
 
-// December 2026: Dîner and Souper became one meal, Dîner/Souper. Their foods (Dîner's
+// December 2026: Dîner and Souper became one meal, diner-souper (shown as PM). Their foods (Dîner's
 // first, a food in both kept once) and logged boxes move to it; then they are deleted.
 // Does nothing once done.
 function mergeDinerSouper(db: DatabaseSync): void {
