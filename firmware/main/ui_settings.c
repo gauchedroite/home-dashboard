@@ -522,8 +522,9 @@ static void show_battery(void)
     static const char *const names[3] = {"Allumé", "Atténué", "Éteint"};
     char text[200];
     int mv = (int)(b.volts * 1000 + 0.5f);
-    int n = snprintf(text, sizeof(text), "%d,%02d V · %d mA maintenant", mv / 1000, mv % 1000 / 10,
-                     (int)(b.amps * 1000));
+    int ma = (int)(b.amps * 1000);
+    int n = b.charging ? snprintf(text, sizeof(text), "En charge · %d,%02d V · %d mA", mv / 1000, mv % 1000 / 10, -ma)
+                       : snprintf(text, sizeof(text), "%d,%02d V · %d mA maintenant", mv / 1000, mv % 1000 / 10, ma);
     for (int i = 0; i < 3; i++) {
         if (b.minutes[i] < 1) continue;
         n += snprintf(text + n, sizeof(text) - n, "\n%s : %d mA en moyenne, %d min", names[i],
