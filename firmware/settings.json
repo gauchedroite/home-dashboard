@@ -5,7 +5,7 @@
     "password": "changez-moi"
   },
   "api": {
-    "url": "http://192.168.1.10:8080",
+    "url": "http://192.168.50.172:8080",
     "refresh_minutes": 15
   },
   "display": {
