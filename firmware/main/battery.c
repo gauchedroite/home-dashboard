@@ -1,5 +1,6 @@
 #include "battery.h"
 
+#include <math.h>
 #include "bsp/esp-bsp.h"
 #include "driver/i2c_master.h"
 #include "esp_log.h"
@@ -64,6 +65,39 @@ static void enable_charging(void)
     ESP_LOGI(TAG, "charging enabled");
 }
 
+// The level, from the voltage at rest: an estimate (±10 % or so), there is no fuel gauge.
+// The current moves the voltage, up while charging, so it is taken out first: 0.3 Ω, from
+// 7.93 V at rest and 8.15 V after a minute at 720 mA. Averaged over about a minute.
+#define PACK_OHMS 0.3f
+#define NO_BATTERY_VOLTS 5.0f
+#define SMOOTHING (1.0f / 60)
+
+static int level_percent(float volts, float amps)
+{
+    static const struct { float v, pct; } CURVE[] = { // one Li-ion cell; the pack has 2 in series
+        {3.30f, 0}, {3.60f, 10}, {3.67f, 20}, {3.71f, 30}, {3.74f, 40}, {3.77f, 50},
+        {3.82f, 60}, {3.89f, 70}, {3.97f, 80}, {4.05f, 90}, {4.15f, 100},
+    };
+    static float cell; // smoothed; 0 before the first reading
+    static int shown = -1;
+    if (volts < NO_BATTERY_VOLTS) {
+        cell = 0;
+        return shown = -1;
+    }
+    float now = (volts + amps * PACK_OHMS) / 2;
+    cell = cell > 0 ? cell + (now - cell) * SMOOTHING : now;
+
+    const int n = sizeof(CURVE) / sizeof(CURVE[0]);
+    float pct = cell <= CURVE[0].v ? 0 : 100;
+    for (int i = 1; i < n; i++) {
+        if (cell > CURVE[i - 1].v && cell <= CURVE[i].v) {
+            pct = CURVE[i - 1].pct + (CURVE[i].pct - CURVE[i - 1].pct) * (cell - CURVE[i - 1].v) / (CURVE[i].v - CURVE[i - 1].v);
+        }
+    }
+    if (shown < 0 || fabsf(pct - shown) > 0.8f) shown = (int)lroundf(pct); // no flicker between two values
+    return shown;
+}
+
 static void task(void *arg)
 {
     for (uint32_t i = 1;; i++) {
@@ -71,8 +105,10 @@ static void task(void *arg)
         uint16_t bus, current;
         bool ok = read_reg(REG_BUS, &bus) == ESP_OK && read_reg(REG_CURRENT, &current) == ESP_OK;
         power_level_t level = power_level();
+        int percent = ok ? level_percent(bus * BUS_LSB, (int16_t)current * CURRENT_LSB) : -1;
         taskENTER_CRITICAL(&s_lock);
         s_now.ok = ok;
+        s_now.percent = percent;
         if (ok) {
             s_now.volts = bus * BUS_LSB;
             s_now.amps = (int16_t)current * CURRENT_LSB;
@@ -89,8 +125,8 @@ static void task(void *arg)
         if (i % LOG_EVERY == 0) {
             if (!b.ok) ESP_LOGW(TAG, "INA226 not answering");
             else
-                ESP_LOGI(TAG, "%.2f V, %.0f mA; mean on %.0f mA (%.0f min), dimmed %.0f mA (%.0f min), off %.0f mA (%.0f min)",
-                         b.volts, b.amps * 1000, b.mean[LEVEL_ON] * 1000, b.minutes[LEVEL_ON],
+                ESP_LOGI(TAG, "%d %%, %.2f V, %.0f mA; mean on %.0f mA (%.0f min), dimmed %.0f mA (%.0f min), off %.0f mA (%.0f min)",
+                         b.percent, b.volts, b.amps * 1000, b.mean[LEVEL_ON] * 1000, b.minutes[LEVEL_ON],
                          b.mean[LEVEL_DIM] * 1000, b.minutes[LEVEL_DIM], b.mean[LEVEL_OFF] * 1000,
                          b.minutes[LEVEL_OFF]);
         }

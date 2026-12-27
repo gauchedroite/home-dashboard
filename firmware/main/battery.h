@@ -12,6 +12,7 @@ typedef struct {
     float volts;     // bus voltage
     float amps;      // positive is discharge, negative is charge
     bool charging;   // current is going into the battery
+    int percent;     // level estimated from the voltage, 0–100; -1 without a battery
     float mean[3];   // mean current per power level (power.h), since boot, not while charging
     float minutes[3]; // time those means cover
 } battery_t;

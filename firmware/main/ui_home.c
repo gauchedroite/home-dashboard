@@ -5,6 +5,7 @@
 #include <string.h>
 #include <time.h>
 #include "api.h"
+#include "battery.h"
 #include "bsp/esp-bsp.h"
 #include "clock.h"
 #include "esp_attr.h"
@@ -21,6 +22,9 @@
 
 #define C_SHIFT_DAY 0x4ADE80
 #define C_SHIFT_NIGHT 0xF97316
+#define C_BATTERY_CHARGING 0x4ADE80
+#define C_BATTERY_LOW 0xF87171
+#define BATTERY_LOW 15 // percent
 #define IDLE_BACK_TO_TODAY_MS (5 * 60 * 1000) // a past day left on screen goes back to today
 
 typedef struct {
@@ -31,6 +35,7 @@ typedef struct {
 static struct {
     lv_obj_t *shift_dot, *date, *clock, *past_line;
     lv_obj_t *weather, *w_icon, *w_temp;
+    lv_obj_t *battery;
     lv_obj_t *btn_prev, *btn_next;
     lv_obj_t *banner, *banner_text;
     lv_obj_t *waiting;
@@ -138,9 +143,32 @@ static void fill_clock(void)
     }
 }
 
+// The battery: icon and level, green with a bolt while charging, red when low. Hidden
+// without a reading. Redrawn only when it changes.
+static void fill_battery(void)
+{
+    static int shown = -1; // percent, + 1000 while charging; -1: hidden
+    battery_t b = battery_get();
+    int state = b.ok && b.percent >= 0 ? b.percent + (b.charging ? 1000 : 0) : -1;
+    if (state == shown) return;
+    shown = state;
+    ui_show(ui.battery, state >= 0);
+    if (state < 0) return;
+    const char *icon = b.charging        ? LV_SYMBOL_CHARGE
+                       : b.percent >= 88 ? LV_SYMBOL_BATTERY_FULL
+                       : b.percent >= 63 ? LV_SYMBOL_BATTERY_3
+                       : b.percent >= 38 ? LV_SYMBOL_BATTERY_2
+                       : b.percent > BATTERY_LOW ? LV_SYMBOL_BATTERY_1
+                                                 : LV_SYMBOL_BATTERY_EMPTY;
+    lv_label_set_text_fmt(ui.battery, "%s %d %%", icon, b.percent);
+    uint32_t color = b.charging ? C_BATTERY_CHARGING : b.percent <= BATTERY_LOW ? C_BATTERY_LOW : 0xFFFFFF;
+    lv_obj_set_style_text_color(ui.battery, lv_color_hex(color), 0);
+}
+
 static void on_clock_timer(lv_timer_t *t)
 {
     fill_clock();
+    fill_battery();
 }
 
 // Every 30 s: back to today after a while on a past day, and a refresh at midnight.
@@ -238,6 +266,9 @@ static void build_header(lv_obj_t *scr)
     ui_flex(ui.weather, LV_FLEX_FLOW_ROW, 14, LV_FLEX_ALIGN_CENTER);
     ui.w_icon = ui_label(ui.weather, &font_weather_56, 0xFFFFFF);
     ui.w_temp = ui_label(ui.weather, &font_fr_44, 0xFFFFFF);
+
+    ui.battery = ui_label(h, &font_fr_24, 0xFFFFFF);
+    ui_show(ui.battery, false);
 
     lv_obj_t *buttons = ui_box(h);
     ui_flex(buttons, LV_FLEX_FLOW_ROW, 12, LV_FLEX_ALIGN_CENTER);
