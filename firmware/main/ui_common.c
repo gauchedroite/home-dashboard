@@ -80,6 +80,13 @@ lv_obj_t *ui_header(lv_obj_t *scr, const char *title, lv_event_cb_t back, lv_obj
     return h;
 }
 
+void ui_header_large(lv_obj_t *header, lv_obj_t *title)
+{
+    lv_obj_t *back = lv_obj_get_child(header, 0);
+    lv_obj_set_style_text_font(lv_obj_get_child(back, 1), &font_fr_28, 0); // after the icon
+    lv_obj_set_style_text_font(title, &font_fr_44, 0);
+}
+
 void ui_today(char out[11])
 {
     api_today(out);

@@ -46,3 +46,6 @@ lv_obj_t *ui_screen(void);
 // The 88 px dark header of the inner screens: « Retour » (calls back), then the title
 // (28 px bold). More items can be added to the returned row; *title gets the label.
 lv_obj_t *ui_header(lv_obj_t *scr, const char *title, lv_event_cb_t back, lv_obj_t **title_out);
+
+// Larger text for a header from ui_header(): « Retour » 28 px, the title 44 px.
+void ui_header_large(lv_obj_t *header, lv_obj_t *title);

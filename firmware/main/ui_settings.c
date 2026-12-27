@@ -156,7 +156,7 @@ static void open_editor(const char *title, const char *text, int max_len, edit_d
     lv_obj_set_width(top, LV_PCT(100));
     lv_obj_set_style_pad_all(top, 24, 0);
     ui_flex(top, LV_FLEX_FLOW_COLUMN, 12, LV_FLEX_ALIGN_START);
-    lv_label_set_text(ui_label(top, &font_fr_bold_24, C_TEXT), title);
+    lv_label_set_text(ui_label(top, &font_fr_bold_32, C_TEXT), title);
 
     lv_obj_t *row = ui_box(top);
     lv_obj_set_width(row, LV_PCT(100));
@@ -166,15 +166,15 @@ static void open_editor(const char *title, const char *text, int max_len, edit_d
     lv_textarea_set_max_length(ta, max_len);
     lv_textarea_set_text(ta, text);
     lv_obj_set_flex_grow(ta, 1);
-    lv_obj_set_height(ta, 60);
-    lv_obj_set_style_text_font(ta, &font_fr_24, 0);
+    lv_obj_set_height(ta, 72);
+    lv_obj_set_style_text_font(ta, &font_fr_32, 0);
     lv_obj_set_style_border_width(ta, 2, 0);
     lv_obj_set_style_border_color(ta, lv_color_hex(C_ACCENT), 0);
     lv_obj_set_style_radius(ta, 10, 0);
     lv_obj_add_state(ta, LV_STATE_FOCUSED); // shows the cursor
-    lv_obj_set_height(button(row, "Annuler", on_editor_cancel, NULL), 60);
+    lv_obj_set_height(button(row, "Annuler", on_editor_cancel, NULL), 72);
     lv_obj_t *ok = button(row, "Valider", on_editor_ok, NULL);
-    lv_obj_set_height(ok, 60);
+    lv_obj_set_height(ok, 72);
     lv_obj_set_style_bg_color(ok, lv_color_hex(C_ACCENT), 0);
     lv_obj_set_style_border_color(ok, lv_color_hex(C_ACCENT), 0);
     lv_obj_set_style_text_color(ok, lv_color_white(), 0);
@@ -182,7 +182,7 @@ static void open_editor(const char *title, const char *text, int max_len, edit_d
     lv_obj_t *kb = lv_keyboard_create(ed);
     lv_obj_set_size(kb, LV_PCT(100), 440);
     lv_obj_align(kb, LV_ALIGN_BOTTOM_MID, 0, 0);
-    lv_obj_set_style_text_font(kb, &font_fr_24, 0);
+    lv_obj_set_style_text_font(kb, &font_fr_32, 0);
     lv_keyboard_set_textarea(kb, ta);
     lv_obj_add_event_cb(kb, on_editor_ok, LV_EVENT_READY, NULL);      // ✓ key
     lv_obj_add_event_cb(kb, on_editor_cancel, LV_EVENT_CANCEL, NULL); // keyboard key
@@ -556,14 +556,14 @@ static void init_styles(void)
     lv_style_set_flex_flow(&st_card, LV_FLEX_FLOW_COLUMN);
 
     lv_style_init(&st_card_title);
-    lv_style_set_text_font(&st_card_title, &font_fr_bold_24);
+    lv_style_set_text_font(&st_card_title, &font_fr_bold_28);
 
-    lv_style_init(&st_small); // field labels: 14 px, muted
-    lv_style_set_text_font(&st_small, &font_fr_14);
+    lv_style_init(&st_small); // field labels: 20 px, muted
+    lv_style_set_text_font(&st_small, &font_fr_20);
     lv_style_set_text_color(&st_small, lv_color_hex(C_MUTED));
 
     lv_style_init(&st_field);
-    lv_style_set_height(&st_field, 48);
+    lv_style_set_height(&st_field, 56);
     lv_style_set_bg_opa(&st_field, LV_OPA_COVER);
     lv_style_set_bg_color(&st_field, lv_color_white());
     lv_style_set_border_width(&st_field, 2);
@@ -571,11 +571,11 @@ static void init_styles(void)
     lv_style_set_radius(&st_field, 10);
     lv_style_set_pad_hor(&st_field, 12);
     lv_style_set_pad_ver(&st_field, 12);
-    lv_style_set_text_font(&st_field, &font_fr_18);
+    lv_style_set_text_font(&st_field, &font_fr_24);
     lv_style_set_text_color(&st_field, lv_color_hex(C_TEXT));
 
     lv_style_init(&st_btn);
-    lv_style_set_height(&st_btn, 48);
+    lv_style_set_height(&st_btn, 56);
     lv_style_set_width(&st_btn, LV_SIZE_CONTENT);
     lv_style_set_bg_opa(&st_btn, LV_OPA_COVER);
     lv_style_set_bg_color(&st_btn, lv_color_hex(C_GROUND));
@@ -583,11 +583,11 @@ static void init_styles(void)
     lv_style_set_border_color(&st_btn, lv_color_hex(C_FIELD_BORDER));
     lv_style_set_radius(&st_btn, 10);
     lv_style_set_pad_hor(&st_btn, 16);
-    lv_style_set_text_font(&st_btn, &font_fr_18);
+    lv_style_set_text_font(&st_btn, &font_fr_24);
     lv_style_set_text_color(&st_btn, lv_color_hex(C_TEXT));
 
-    lv_style_init(&st_row_text); // switch rows: 17 px semibold in the mockup
-    lv_style_set_text_font(&st_row_text, &font_fr_18);
+    lv_style_init(&st_row_text); // switch rows
+    lv_style_set_text_font(&st_row_text, &font_fr_24);
     lv_style_set_text_color(&st_row_text, lv_color_hex(C_TEXT));
 }
 
@@ -645,9 +645,9 @@ static lv_obj_t *dropdown(lv_obj_t *parent, lv_event_cb_t cb, void *user)
     lv_obj_t *dd = lv_dropdown_create(parent);
     lv_obj_add_style(dd, &st_field, 0);
     lv_obj_set_width(dd, LV_PCT(100));
-    lv_obj_set_style_pad_ver(dd, 13, 0);
+    lv_obj_set_style_pad_ver(dd, 11, 0);
     lv_obj_t *list = lv_dropdown_get_list(dd);
-    lv_obj_set_style_text_font(list, &font_fr_20, 0);
+    lv_obj_set_style_text_font(list, &font_fr_24, 0);
     lv_obj_set_style_max_height(list, 360, 0);
     lv_obj_add_event_cb(dd, cb, LV_EVENT_VALUE_CHANGED, user);
     return dd;
@@ -666,7 +666,7 @@ static lv_obj_t *slider(lv_obj_t *parent, int min, int max, lv_event_cb_t cb)
     return s;
 }
 
-// A row with a 17 px name on the left and a control (or status text) on the right.
+// A row with a 24 px name on the left and a control (or status text) on the right.
 static lv_obj_t *switch_row(lv_obj_t *card, const char *text, bool with_switch)
 {
     lv_obj_t *row = ui_box(card);
@@ -695,8 +695,10 @@ static void on_back(lv_event_t *e)
 
 static void build_header(lv_obj_t *scr)
 {
-    lv_obj_t *h = ui_header(scr, "Paramètres", on_back, NULL);
-    ui.note = ui_label(h, &font_fr_16, C_HEADER_TEXT2);
+    lv_obj_t *title;
+    lv_obj_t *h = ui_header(scr, "Paramètres", on_back, &title);
+    ui_header_large(h, title);
+    ui.note = ui_label(h, &font_fr_24, C_HEADER_TEXT2);
     lv_obj_set_flex_grow(ui.note, 1);
     lv_obj_set_style_text_align(ui.note, LV_TEXT_ALIGN_RIGHT, 0);
     lv_label_set_text(ui.note, SAVED_NOTE);
@@ -706,26 +708,26 @@ static void build_wifi(lv_obj_t *col)
 {
     lv_obj_t *c = card(col, "Wi-Fi");
     lv_obj_t *g = group(c, "Réseau", NULL);
-    lv_obj_t *row = ui_box(g);
-    lv_obj_set_width(row, LV_PCT(100));
-    ui_flex(row, LV_FLEX_FLOW_ROW, 10, LV_FLEX_ALIGN_CENTER);
-    ui.network = dropdown(row, on_network, NULL);
-    lv_obj_set_width(ui.network, 0);
-    lv_obj_set_flex_grow(ui.network, 1);
-    ui.scan_btn = button(row, "Rechercher", on_scan, &ui.scan_label);
-    ui.wifi_hint = ui_label(g, &font_fr_14, C_MUTED);
+    lv_obj_set_style_pad_row(g, 10, 0);
+    ui.network = dropdown(g, on_network, NULL);
+    ui.scan_btn = button(g, "Rechercher", on_scan, &ui.scan_label); // below: no room beside
+    lv_obj_set_width(ui.scan_btn, LV_PCT(100));
+    ui.wifi_hint = ui_label(g, &font_fr_20, C_MUTED);
+    lv_obj_set_width(ui.wifi_hint, LV_PCT(100));
     ui_show(ui.wifi_hint, false);
 
     g = group(c, "Mot de passe", NULL);
     ui.password = field(g, on_password);
 
     lv_obj_t *st = ui_box(c);
+    lv_obj_set_width(st, LV_PCT(100));
     ui_flex(st, LV_FLEX_FLOW_ROW, 8, LV_FLEX_ALIGN_CENTER);
     ui.wifi_dot = ui_box(st);
-    lv_obj_set_size(ui.wifi_dot, 10, 10);
+    lv_obj_set_size(ui.wifi_dot, 14, 14);
     lv_obj_set_style_radius(ui.wifi_dot, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_opa(ui.wifi_dot, LV_OPA_COVER, 0);
-    ui.wifi_status = ui_label(st, &font_fr_16, C_MUTED);
+    ui.wifi_status = ui_label(st, &font_fr_24, C_MUTED);
+    lv_obj_set_flex_grow(ui.wifi_status, 1); // wraps
 }
 
 static void build_server(lv_obj_t *col)
@@ -735,9 +737,11 @@ static void build_server(lv_obj_t *col)
     ui.url = field(g, on_url);
 
     lv_obj_t *row = ui_box(c);
-    ui_flex(row, LV_FLEX_FLOW_ROW, 12, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_width(row, LV_PCT(100));
+    ui_flex(row, LV_FLEX_FLOW_COLUMN, 8, LV_FLEX_ALIGN_START);
     ui.test_btn = button(row, "Tester la connexion", on_test, NULL);
-    ui.test_result = ui_label(row, &font_fr_16, C_MUTED);
+    lv_obj_set_width(ui.test_btn, LV_PCT(100));
+    ui.test_result = ui_label(row, &font_fr_24, C_MUTED);
 
     g = group(c, "Fréquence d’actualisation", NULL);
     ui.refresh = dropdown(g, on_int_choice, &s_refresh_choice);
@@ -755,7 +759,7 @@ static void build_display(lv_obj_t *col)
     ui.sleep = dropdown(g, on_int_choice, &s_sleep_choice);
 
     c = card(col, "Audio");
-    g = group(c, "Volume · haut-parleur intégré", &ui.volume_value);
+    g = group(c, "Volume · haut-parleur", &ui.volume_value);
     ui.volume = slider(g, 0, 100, on_volume);
 }
 
@@ -764,25 +768,26 @@ static void build_inputs_time(lv_obj_t *col)
     lv_obj_t *c = card(col, "Entrées");
     ui.button_bar = switch_row(c, "Barre de boutons 1 à 6", true);
     lv_obj_t *kb = switch_row(c, "Clavier 6 touches", false);
-    lv_label_set_text(ui_label(kb, &font_fr_16, C_MUTED), "Non connecté");
+    lv_label_set_text(ui_label(kb, &font_fr_18, C_MUTED), "Non connecté");
     ui.tap_sound = switch_row(c, "Son au toucher", true);
 
     c = card(col, "Date et heure");
     lv_obj_t *g = group(c, "Fuseau horaire", NULL);
     ui.timezone = dropdown(g, on_zone, NULL);
+    lv_obj_set_style_text_font(ui.timezone, &font_fr_20, 0); // long names
+    lv_obj_set_style_pad_ver(ui.timezone, 13, 0);
 
     c = card(col, "Batterie");
-    ui.battery = ui_label(c, &font_fr_16, C_MUTED);
+    ui.battery = ui_label(c, &font_fr_20, C_MUTED);
+    lv_obj_set_width(ui.battery, LV_PCT(100));
     lv_obj_set_style_text_line_space(ui.battery, 4, 0);
     lv_timer_create(on_battery_timer, 2000, NULL);
 
     c = card(col, NULL);
-    lv_obj_set_flex_flow(c, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(c, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    ui.about = ui_label(c, &font_fr_16, C_MUTED);
-    lv_obj_set_flex_grow(ui.about, 1);
+    ui.about = ui_label(c, &font_fr_20, C_MUTED);
+    lv_obj_set_width(ui.about, LV_PCT(100));
     lv_obj_set_style_text_line_space(ui.about, 4, 0);
-    button(c, "Redémarrer", on_restart, &ui.restart_label);
+    lv_obj_set_width(button(c, "Redémarrer", on_restart, &ui.restart_label), LV_PCT(100));
 }
 
 static void build(void)
@@ -800,7 +805,8 @@ static void build(void)
     lv_obj_t *body = ui_box(scr);
     lv_obj_set_width(body, LV_PCT(100));
     lv_obj_set_flex_grow(body, 1);
-    lv_obj_add_flag(body, LV_OBJ_FLAG_SCROLLABLE); // only if a column ever overflows
+    lv_obj_add_flag(body, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(body, LV_OBJ_FLAG_CLICKABLE); // ui_box() is not: without it, no touch reaches the scroll
     lv_obj_set_scroll_dir(body, LV_DIR_VER);
     lv_obj_set_style_pad_hor(body, 24, 0);
     lv_obj_set_style_pad_ver(body, 12, 0);

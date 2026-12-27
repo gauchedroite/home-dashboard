@@ -30,10 +30,10 @@ Mockups: [Suivi quotidien – écrans M5Tab5](https://claude.ai/artifact/2Yp7k4n
 | shift `day` | Jour + hours | `#FEF3C7` | `#92400E` |
 | shift `night` | Nuit + hours | `#E0E7FF` | `#3730A3` |
 | shift `vacation` | Vacances (no hours) | `#D1FAE5` | `#065F46` |
-| shift `off` | Congé | `#F3F1EC` | `#5B616B` |
-| school `pedagogical` | Journée pédagogique | `#FCE7F3` | `#9D174D` |
-| school `holiday` | Congé scolaire | `#E0F2FE` | `#075985` |
-| school `school` / `weekend` | École / Fin de semaine | none | `#5B616B` |
+| shift `off` | nothing shown | – | – |
+| school `pedagogical` | Pédago. | `#FCE7F3` | `#9D174D` |
+| school `school` | École | none | `#5B616B` |
+| school `weekend` / `holiday` | nothing shown | – | – |
 
 ## Screens
 
@@ -44,18 +44,18 @@ Mockups: [Suivi quotidien – écrans M5Tab5](https://claude.ai/artifact/2Yp7k4n
 - **Body:** a 3-column grid, 20 px gaps: AM takes one column, PM two (its rows in 2 columns of 7, a line between them). Card header 64 px: 20 px colour square, meal name 32 px bold (no « 3 / 5 » count). Then up to 7 rows of 64 px per column: category name 32 px (opens Détails) + checkbox.
 
 ### Horaire (2-week schedule)
-- Header 88 px: Retour, title « 14 au 27 décembre », legend chips.
-- Weekday row (DIM … SAM: weeks start on Sunday, like the paper calendars), then a 7×2 grid of day cells: day number 26 px bold, « Aujourd’hui » chip on today, shift chip (label + hours), school chip at the bottom. Past days on `#ECE9E2`.
+- Header 88 px: Retour 28 px, title « 14 au 27 déc. » 44 px, legend chips 24 px.
+- Weekday row (DIM … SAM, 24 px: weeks start on Sunday, like the paper calendars), then a 7×2 grid of day cells: day number 26 px bold, « Aujourd’hui » chip on today, shift chip (label + hours), school chip at the bottom. Past days on `#ECE9E2`.
 
 ### Détails de l'aliment
-- Header: Retour, category name 32 px, meal chip, « Noté aujourd’hui » checkbox.
-- Sections from the API in a 2-column grid of cards, scrolling if needed. A section with `items` all ≤ 24 characters shows as chips; longer items as a bulleted list; `text` as a paragraph. Same size as Accueil's food names: titles 32 px bold, chips, list items and paragraphs 32 px.
-- Bottom strip: « 7 derniers jours », 7 tiles (✓ on `#0E6E63` or – on ground colour), count « 5 / 7 ».
+- Header: Retour 28 px, category name 44 px (one line), meal chip 28 px, « Noté aujourd’hui » 28 px and its checkbox.
+- Sections from the API as cards in 2 independent columns, each card under the shorter one, scrolling if needed. A section with `items` all ≤ 24 characters shows as chips; longer items as a bulleted list; `text` as a paragraph. Same size as Accueil's food names: titles 32 px bold, chips, list items and paragraphs 32 px.
 
 ### Historique
-- Header: Retour, « Historique », previous / next week.
-- One table per meal (coloured meal label on the left): category rows × 7 day columns, ✓ in a 24 px teal circle or a grey –.
+- Header: Retour 28 px, « Historique » 44 px, previous / next week with the range 28 px.
+- One table per meal (coloured meal label on the left): 44 px category rows (names 28 px, one line) × 7 day columns (24 px, « Aujourd’hui » 18 px), ✓ in a 34 px teal circle or a grey –.
 
 ### Paramètres
-- 3 columns of cards: Wi-Fi (network, password, status) and API server (URL, test, refresh rate) · Display (brightness, dim after, screen off after) and Audio (volume, built-in speaker) · Input (1–6 bar, 6-key keyboard status, sound on tap), Date & time (time zone; times are always 24 h), firmware version and Restart.
+- 3 columns of cards: Wi-Fi (network, password, status) and API server (URL, test, refresh rate) · Display (brightness, dim after, screen off after) and Audio (volume, built-in speaker) · Input (1–6 bar, 6-key keyboard status, sound on tap), Date & time (time zone; times are always 24 h), firmware version and Restart. The page scrolls.
+- Header like Historique's (title 44 px), note 24 px. Card titles 28 px bold, fields, buttons (56 px high) and switch rows 24 px, field labels and details 20 px. Editor: text and keyboard 32 px.
 - Saved to `settings.json` on the microSD card (see [README.md](README.md)).

@@ -1,5 +1,5 @@
 // Détails de l'aliment: one category's sections from the API (chips, list or paragraph),
-// its checkbox for the day, and the last 7 days. Layout: firmware/DESIGN.md.
+// and its checkbox for the day. Layout: firmware/DESIGN.md.
 #pragma once
 
 #include <stdbool.h>

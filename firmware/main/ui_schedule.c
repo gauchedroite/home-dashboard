@@ -24,9 +24,7 @@ typedef struct {
 static const chip_style_t SHIFT_DAY = {"Jour", 0xFEF3C7, 0x92400E};
 static const chip_style_t SHIFT_NIGHT = {"Nuit", 0xE0E7FF, 0x3730A3};
 static const chip_style_t SHIFT_VACATION = {"Vacances", 0xD1FAE5, 0x065F46};
-static const chip_style_t SHIFT_OFF = {"Congé", C_GROUND, C_MUTED};
-static const chip_style_t SCHOOL_PED = {"Journée pédagogique", 0xFCE7F3, 0x9D174D};
-static const chip_style_t SCHOOL_HOL = {"Congé scolaire", 0xE0F2FE, 0x075985};
+static const chip_style_t SCHOOL_PED = {"Pédago.", 0xFCE7F3, 0x9D174D};
 
 typedef struct {
     lv_obj_t *cell, *num, *today, *shift, *shift_name, *shift_hours, *school;
@@ -52,8 +50,7 @@ static void fill_shift(cell_ui_t *c, const schedule_day_t *d)
     const chip_style_t *s = d->shift == DASH_SHIFT_DAY        ? &SHIFT_DAY
                             : d->shift == DASH_SHIFT_NIGHT    ? &SHIFT_NIGHT
                             : d->shift == DASH_SHIFT_VACATION ? &SHIFT_VACATION
-                            : d->shift == DASH_SHIFT_OFF      ? &SHIFT_OFF
-                                                              : NULL;
+                                                              : NULL; // a day off shows nothing
     ui_show(c->shift, s != NULL);
     if (!s) return;
     style_chip(c->shift, s);
@@ -64,8 +61,6 @@ static void fill_shift(cell_ui_t *c, const schedule_day_t *d)
         fr_format_hour(start, sizeof(start), d->start);
         fr_format_hour(end, sizeof(end), d->end);
         snprintf(hours, sizeof(hours), "%s à %s", start, end);
-    } else if (d->shift == DASH_SHIFT_OFF) {
-        strcpy(hours, "—"); // the mockup's off day
     }
     lv_label_set_text(c->shift_hours, hours);
     ui_show(c->shift_hours, hours[0]);
@@ -73,10 +68,8 @@ static void fill_shift(cell_ui_t *c, const schedule_day_t *d)
 
 static void fill_school(cell_ui_t *c, const schedule_day_t *d)
 {
-    const chip_style_t *s = d->school == SCHOOL_PEDAGOGICAL ? &SCHOOL_PED
-                            : d->school == SCHOOL_HOLIDAY   ? &SCHOOL_HOL
-                                                            : NULL;
-    const char *plain = d->school == SCHOOL_DAY ? "École" : d->school == SCHOOL_WEEKEND ? "Fin de semaine" : "";
+    const chip_style_t *s = d->school == SCHOOL_PEDAGOGICAL ? &SCHOOL_PED : NULL;
+    const char *plain = d->school == SCHOOL_DAY ? "École" : ""; // nothing on weekends and holidays
     lv_label_set_text(c->school, s ? s->label : plain);
     ui_show(c->school, s || plain[0]);
     // A plain day has no chip: muted text on the cell's own background.
@@ -177,7 +170,7 @@ static void on_idle(lv_timer_t *t)
 
 static void legend_chip(lv_obj_t *parent, const chip_style_t *s)
 {
-    lv_obj_t *l = ui_label(parent, &font_fr_14, s->fg);
+    lv_obj_t *l = ui_label(parent, &font_fr_24, s->fg);
     lv_label_set_text(l, s->label);
     lv_obj_set_style_bg_opa(l, LV_OPA_COVER, 0);
     lv_obj_set_style_bg_color(l, lv_color_hex(s->bg), 0);
@@ -232,6 +225,7 @@ static void build(void)
     init_styles();
     lv_obj_t *scr = s_scr = ui_screen();
     lv_obj_t *h = ui_header(scr, "Horaire", on_back, &s_title);
+    ui_header_large(h, s_title);
     lv_obj_t *legend = ui_box(h);
     lv_obj_set_flex_grow(legend, 1);
     ui_flex(legend, LV_FLEX_FLOW_ROW, 10, LV_FLEX_ALIGN_CENTER);
@@ -240,7 +234,6 @@ static void build(void)
     legend_chip(legend, &SHIFT_NIGHT);
     legend_chip(legend, &SHIFT_VACATION);
     legend_chip(legend, &SCHOOL_PED);
-    legend_chip(legend, &SCHOOL_HOL);
 
     lv_obj_t *body = ui_box(scr);
     lv_obj_set_width(body, LV_PCT(100));
@@ -275,7 +268,7 @@ static void build(void)
     lv_obj_set_grid_dsc_array(names, cols, head_rows);
     lv_obj_set_style_pad_column(names, 12, 0);
     for (int i = 0; i < 7; i++) {
-        lv_obj_t *l = ui_label(names, &font_fr_16, C_MUTED);
+        lv_obj_t *l = ui_label(names, &font_fr_24, C_MUTED);
         lv_label_set_text(l, NAMES[i]);
         lv_obj_set_grid_cell(l, LV_GRID_ALIGN_CENTER, i, 1, LV_GRID_ALIGN_CENTER, 0, 1);
     }

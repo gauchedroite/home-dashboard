@@ -14,8 +14,8 @@
 #include "ui_common.h"
 
 #define IDLE_BACK_MS (5 * 60 * 1000) // left open, Historique goes back to Accueil
-#define ROW_H 30
-#define MEAL_W 132
+#define ROW_H 44 // 13 rows (2 heads, 4 AM and 7 PM foods) fit without scrolling
+#define MEAL_W 88
 #define C_TABLE_HEAD 0xF8F6F1
 
 static const char *const DAY_ABBR[] = {"Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"};
@@ -58,6 +58,7 @@ static lv_obj_t *cell(lv_obj_t *row, int col)
     lv_obj_t *c = ui_box(row);
     lv_obj_add_style(c, &st_cell, 0);
     lv_obj_set_size(c, LV_PCT(col ? 11 : 23), LV_PCT(100));
+    if (col) lv_obj_set_style_pad_hor(c, 4, 0); // room for « Aujourd’hui »
     return c;
 }
 
@@ -74,7 +75,7 @@ static void add_meal(const history_t *h, const hist_meal_t *m)
     lv_obj_set_style_bg_opa(tag, LV_OPA_COVER, 0);
     lv_obj_set_style_bg_color(tag, lv_color_hex(m->color), 0);
     lv_obj_set_style_radius(tag, 12, 0);
-    lv_obj_t *name = ui_label(tag, &font_fr_18, 0xFFFFFF);
+    lv_obj_t *name = ui_label(tag, &font_fr_32, 0xFFFFFF);
     lv_label_set_text(name, m->name);
     lv_obj_center(name);
 
@@ -100,8 +101,12 @@ static void add_meal(const history_t *h, const hist_meal_t *m)
         l = lv_label_create(c);
         lv_obj_add_style(l, &st_head_cell, 0);
         struct tm t;
-        if (!strcmp(h->dates[d], s_today)) lv_label_set_text(l, "Aujourd’hui");
-        else if (fr_parse_date(h->dates[d], &t)) lv_label_set_text_fmt(l, "%s %d", DAY_ABBR[t.tm_wday % 7], t.tm_mday);
+        if (!strcmp(h->dates[d], s_today)) {
+            lv_label_set_text(l, "Aujourd’hui");
+            lv_obj_set_style_text_font(l, &font_fr_18, 0); // too wide at 24
+        } else if (fr_parse_date(h->dates[d], &t)) {
+            lv_label_set_text_fmt(l, "%s %d", DAY_ABBR[t.tm_wday % 7], t.tm_mday);
+        }
     }
 
     if (!m->n_rows) {
@@ -116,6 +121,7 @@ static void add_meal(const history_t *h, const hist_meal_t *m)
         lv_obj_t *r = table_row(table, false, i == m->n_rows - 1);
         l = lv_label_create(cell(r, 0));
         lv_obj_add_style(l, &st_name, 0);
+        lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_DOTS); // one line: st_name's max height
         lv_label_set_text(l, row->name);
         for (int d = 0; d < HIST_DAYS; d++) {
             c = cell(r, d + 1);
@@ -135,7 +141,7 @@ static void fill(const history_t *h, api_status_t status)
         return;
     }
     if (status == API_OFFLINE) {
-        lv_obj_t *note = ui_label(s_body, &font_fr_16, C_BANNER_TEXT);
+        lv_obj_t *note = ui_label(s_body, &font_fr_20, C_BANNER_TEXT);
         lv_label_set_text(note, "Hors ligne · dernier historique reçu");
         lv_obj_set_style_bg_opa(note, LV_OPA_COVER, 0);
         lv_obj_set_style_bg_color(note, lv_color_hex(C_BANNER_BG), 0);
@@ -223,28 +229,29 @@ static void init_styles(void)
     lv_style_set_flex_track_place(&st_cell, LV_FLEX_ALIGN_CENTER);
 
     lv_style_init(&st_head_cell);
-    lv_style_set_text_font(&st_head_cell, &font_fr_14);
+    lv_style_set_text_font(&st_head_cell, &font_fr_24);
     lv_style_set_text_color(&st_head_cell, lv_color_hex(C_MUTED));
 
     lv_style_init(&st_name);
-    lv_style_set_text_font(&st_name, &font_fr_16);
+    lv_style_set_text_font(&st_name, &font_fr_28);
+    lv_style_set_max_height(&st_name, lv_font_get_line_height(&font_fr_28));
     lv_style_set_text_color(&st_name, lv_color_hex(C_TEXT));
     lv_style_set_width(&st_name, LV_PCT(100));
 
-    // ✓ in a 24 px teal circle; – in grey.
+    // ✓ in a 34 px teal circle; – in grey.
     lv_style_init(&st_yes);
-    lv_style_set_text_font(&st_yes, &font_fr_14);
+    lv_style_set_text_font(&st_yes, &font_fr_20);
     lv_style_set_text_color(&st_yes, lv_color_white());
     lv_style_set_text_align(&st_yes, LV_TEXT_ALIGN_CENTER);
-    lv_style_set_width(&st_yes, 24);
-    lv_style_set_height(&st_yes, 24);
+    lv_style_set_width(&st_yes, 34);
+    lv_style_set_height(&st_yes, 34);
     lv_style_set_pad_top(&st_yes, 4);
     lv_style_set_radius(&st_yes, LV_RADIUS_CIRCLE);
     lv_style_set_bg_opa(&st_yes, LV_OPA_COVER);
     lv_style_set_bg_color(&st_yes, lv_color_hex(C_ACCENT));
 
     lv_style_init(&st_no);
-    lv_style_set_text_font(&st_no, &font_fr_16);
+    lv_style_set_text_font(&st_no, &font_fr_28);
     lv_style_set_text_color(&st_no, lv_color_hex(C_CHEVRON));
 }
 
@@ -272,12 +279,14 @@ static void build(void)
 {
     init_styles();
     lv_obj_t *scr = s_scr = ui_screen();
-    lv_obj_t *h = ui_header(scr, "Historique", on_back, NULL);
+    lv_obj_t *title;
+    lv_obj_t *h = ui_header(scr, "Historique", on_back, &title);
+    ui_header_large(h, title);
     lv_obj_t *spacer = ui_box(h);
     lv_obj_set_flex_grow(spacer, 1);
     week_button(h, ICON_PREV, on_prev);
-    s_range = ui_label(h, &font_fr_20, 0xFFFFFF);
-    lv_obj_set_style_min_width(s_range, 200, 0);
+    s_range = ui_label(h, &font_fr_28, 0xFFFFFF);
+    lv_obj_set_style_min_width(s_range, 270, 0);
     lv_obj_set_style_text_align(s_range, LV_TEXT_ALIGN_CENTER, 0);
     s_next = week_button(h, ICON_NEXT, on_next);
 
@@ -285,6 +294,7 @@ static void build(void)
     lv_obj_set_width(s_body, LV_PCT(100));
     lv_obj_set_flex_grow(s_body, 1);
     lv_obj_add_flag(s_body, LV_OBJ_FLAG_SCROLLABLE); // many categories: scroll
+    lv_obj_add_flag(s_body, LV_OBJ_FLAG_CLICKABLE); // ui_box() is not: without it, no touch reaches the scroll
     lv_obj_set_scroll_dir(s_body, LV_DIR_VER);
     lv_obj_set_style_pad_hor(s_body, 24, 0);
     lv_obj_set_style_pad_ver(s_body, 16, 0);

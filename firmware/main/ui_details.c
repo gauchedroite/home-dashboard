@@ -17,10 +17,7 @@
 #include "ui_common.h"
 
 #define IDLE_BACK_MS (5 * 60 * 1000) // left open, Détails goes back to Accueil
-#define REFETCH_MS 1500              // after a checkbox change: the server's own last 7 days
 #define CARD_W 606                   // two columns: (1280 - 2 × 24 - 20) / 2
-
-static const char *const DAY_ABBR[] = {"DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"};
 
 // What is shown; LVGL task (display lock) only.
 static struct {
@@ -31,9 +28,8 @@ static struct {
 } s_cur;
 
 static lv_obj_t *s_scr, *s_back, *s_title, *s_meal_chip, *s_check_text, *s_check;
-static lv_obj_t *s_sections, *s_strip, *s_tiles[7], *s_tile_day[7], *s_tile_mark[7], *s_count;
+static lv_obj_t *s_sections;
 static uint32_t s_generation; // bumped on each open: a late answer for another one is dropped
-static lv_timer_t *s_refetch;
 
 EXT_RAM_BSS_ATTR static category_t s_fetched; // written by the fetch task, read under the lock
 
@@ -48,9 +44,9 @@ static void message(const char *text)
     lv_label_set_text(l, text);
 }
 
-static void add_section(const cat_section_t *sec)
+static void add_section(lv_obj_t *column, const cat_section_t *sec)
 {
-    lv_obj_t *card = ui_box(s_sections);
+    lv_obj_t *card = ui_box(column);
     lv_obj_add_style(card, &st_card, 0);
     lv_obj_remove_local_style_prop(card, LV_STYLE_WIDTH, 0);
     lv_obj_t *t = ui_label(card, &font_fr_bold_32, C_TEXT);
@@ -87,42 +83,27 @@ static void add_section(const cat_section_t *sec)
     }
 }
 
-static void show_tile(int i, bool checked)
-{
-    lv_obj_set_style_bg_color(s_tiles[i], lv_color_hex(checked ? C_ACCENT : C_GROUND), 0);
-    lv_obj_set_style_text_color(s_tiles[i], lv_color_hex(checked ? 0xFFFFFF : C_MUTED), 0);
-    lv_label_set_text(s_tile_mark[i], checked ? LV_SYMBOL_OK : "–");
-    lv_obj_set_state(s_tiles[i], LV_STATE_CHECKED, checked);
-}
-
-static void update_count(void)
-{
-    int n = 0;
-    for (int i = 0; i < 7; i++) n += lv_obj_has_state(s_tiles[i], LV_STATE_CHECKED);
-    lv_label_set_text_fmt(s_count, "%d / 7", n);
-}
-
 // From s_fetched, with the display lock held.
 static void fill(void)
 {
     const category_t *c = &s_fetched;
     lv_obj_clean(s_sections);
-    if (!c->n_sections) message("Pas encore de détails pour cet aliment.");
-    for (int i = 0; i < c->n_sections; i++) add_section(&c->sections[i]);
-
-    ui_show(s_strip, c->n_last7 == 7);
-    for (int i = 0; i < c->n_last7; i++) {
-        struct tm t;
-        if (fr_parse_date(c->last7[i].date, &t)) {
-            lv_label_set_text_fmt(s_tile_day[i], "%s %d", DAY_ABBR[t.tm_wday % 7], t.tm_mday);
-        }
-        bool checked = c->last7[i].checked;
-        // The day on screen: the box wins while a change may still be on its way. A tick
-        // is always right; an untick may hide a log at another meal until the refetch.
-        if (!strcmp(c->last7[i].date, s_cur.date) && s_cur.checked) checked = true;
-        show_tile(i, checked);
+    if (!c->n_sections) {
+        message("Pas encore de détails pour cet aliment.");
+        return;
     }
-    update_count();
+    // Two independent columns: each card goes under the shorter one, so a short card
+    // beside a tall one leaves no hole.
+    lv_obj_t *cols[2];
+    for (int i = 0; i < 2; i++) {
+        cols[i] = ui_box(s_sections);
+        lv_obj_set_width(cols[i], CARD_W);
+        ui_flex(cols[i], LV_FLEX_FLOW_COLUMN, 20, LV_FLEX_ALIGN_START);
+    }
+    for (int i = 0; i < c->n_sections; i++) {
+        lv_obj_update_layout(s_sections); // for the heights
+        add_section(cols[lv_obj_get_height(cols[1]) < lv_obj_get_height(cols[0])], &c->sections[i]);
+    }
 }
 
 typedef struct {
@@ -159,16 +140,10 @@ static void start_fetch(void)
     job->generation = s_generation;
     strcpy(job->cat_id, s_cur.cat_id);
     strcpy(job->date, s_cur.date);
-    if (xTaskCreate(fetch_task, "details", 6144, job, 3, NULL) != pdPASS) free(job);
+    if (xTaskCreate(fetch_task, "details", 8192, job, 3, NULL) != pdPASS) free(job);
 }
 
 // ---------------------------------------------------------------- events
-
-static void on_refetch(lv_timer_t *t)
-{
-    s_refetch = NULL;
-    start_fetch();
-}
 
 static void on_check(lv_event_t *e)
 {
@@ -176,22 +151,10 @@ static void on_check(lv_event_t *e)
     lv_obj_set_state(s_check, LV_STATE_CHECKED, s_cur.checked);
     intake_set(s_cur.date, s_cur.meal_id, s_cur.cat_id, s_cur.checked);
     api_refresh_now(); // sends it, and Accueil follows
-    // The day's tile at once when ticked; the server's view shortly after either way.
-    for (int i = 0; i < s_fetched.n_last7; i++) {
-        if (!strcmp(s_fetched.last7[i].date, s_cur.date) && s_cur.checked) show_tile(i, true);
-    }
-    update_count();
-    if (s_refetch) lv_timer_delete(s_refetch);
-    s_refetch = lv_timer_create(on_refetch, REFETCH_MS, NULL);
-    lv_timer_set_repeat_count(s_refetch, 1);
 }
 
 static void on_back(lv_event_t *e)
 {
-    if (s_refetch) {
-        lv_timer_delete(s_refetch);
-        s_refetch = NULL;
-    }
     s_generation++; // drop any answer still on its way
     if (s_back) lv_screen_load(s_back);
 }
@@ -235,10 +198,12 @@ static void init_styles(void)
 static void build_header(lv_obj_t *scr)
 {
     lv_obj_t *h = ui_header(scr, "", on_back, &s_title);
+    ui_header_large(h, s_title);
     lv_label_set_long_mode(s_title, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_set_style_max_width(s_title, 520, 0);
+    lv_obj_set_style_max_height(s_title, lv_font_get_line_height(&font_fr_44), 0); // one line
 
-    s_meal_chip = ui_label(h, &font_fr_16, 0xFFFFFF);
+    s_meal_chip = ui_label(h, &font_fr_28, 0xFFFFFF);
     lv_obj_set_style_bg_opa(s_meal_chip, LV_OPA_COVER, 0);
     lv_obj_set_style_radius(s_meal_chip, 8, 0);
     lv_obj_set_style_pad_hor(s_meal_chip, 12, 0);
@@ -262,7 +227,7 @@ static void build_header(lv_obj_t *scr)
     lv_obj_set_style_border_color(b, lv_color_hex(C_HEADER_BTN_BORDER), 0);
     ui_flex(b, LV_FLEX_FLOW_ROW, 14, LV_FLEX_ALIGN_CENTER);
     lv_obj_add_event_cb(b, on_check, LV_EVENT_CLICKED, NULL);
-    s_check_text = ui_label(b, &font_fr_18, 0xFFFFFF);
+    s_check_text = ui_label(b, &font_fr_28, 0xFFFFFF);
 
     lv_obj_t *c = s_check = ui_box(b); // drawn like Accueil's boxes
     lv_obj_set_size(c, 40, 40);
@@ -278,40 +243,6 @@ static void build_header(lv_obj_t *scr)
     lv_obj_t *tick = ui_label(c, &font_fr_24, 0xFFFFFF);
     lv_label_set_text(tick, LV_SYMBOL_OK);
     lv_obj_center(tick);
-}
-
-static void build_strip(lv_obj_t *body)
-{
-    lv_obj_t *s = s_strip = ui_box(body);
-    lv_obj_set_size(s, LV_PCT(100), 104);
-    lv_obj_set_style_bg_opa(s, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(s, lv_color_white(), 0);
-    lv_obj_set_style_border_width(s, 2, 0);
-    lv_obj_set_style_border_color(s, lv_color_hex(C_CARD_BORDER), 0);
-    lv_obj_set_style_radius(s, 16, 0);
-    lv_obj_set_style_pad_hor(s, 24, 0);
-    ui_flex(s, LV_FLEX_FLOW_ROW, 24, LV_FLEX_ALIGN_CENTER);
-    lv_label_set_text(ui_label(s, &font_fr_bold_24, C_TEXT), "7 derniers jours");
-
-    lv_obj_t *tiles = ui_box(s);
-    lv_obj_set_width(tiles, 0);
-    lv_obj_set_flex_grow(tiles, 1);
-    ui_flex(tiles, LV_FLEX_FLOW_ROW, 10, LV_FLEX_ALIGN_CENTER);
-    for (int i = 0; i < 7; i++) {
-        lv_obj_t *t = s_tiles[i] = ui_box(tiles);
-        lv_obj_set_height(t, 60);
-        lv_obj_set_width(t, 0);
-        lv_obj_set_flex_grow(t, 1);
-        lv_obj_set_style_radius(t, 10, 0);
-        lv_obj_set_style_bg_opa(t, LV_OPA_COVER, 0);
-        ui_flex(t, LV_FLEX_FLOW_COLUMN, 2, LV_FLEX_ALIGN_CENTER);
-        lv_obj_set_flex_align(t, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        s_tile_day[i] = lv_label_create(t);
-        lv_obj_set_style_text_font(s_tile_day[i], &font_fr_14, 0);
-        s_tile_mark[i] = lv_label_create(t);
-        lv_obj_set_style_text_font(s_tile_mark[i], &font_fr_18, 0);
-    }
-    s_count = ui_label(s, &font_fr_18, C_ACCENT);
 }
 
 static void build(void)
@@ -331,10 +262,10 @@ static void build(void)
     lv_obj_set_width(s_sections, LV_PCT(100));
     lv_obj_set_flex_grow(s_sections, 1);
     lv_obj_add_flag(s_sections, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(s_sections, LV_OBJ_FLAG_CLICKABLE); // ui_box() is not: without it, no touch reaches the scroll
     lv_obj_set_scroll_dir(s_sections, LV_DIR_VER);
-    ui_flex(s_sections, LV_FLEX_FLOW_ROW_WRAP, 20, LV_FLEX_ALIGN_START);
+    ui_flex(s_sections, LV_FLEX_FLOW_ROW, 20, LV_FLEX_ALIGN_START);
 
-    build_strip(body);
     lv_timer_create(on_idle, 30 * 1000, NULL);
 }
 
@@ -362,7 +293,6 @@ void ui_details_open(const char *date, bool is_today, const dash_meal_t *meal,
         lv_label_set_text_fmt(s_check_text, "Noté %s", day);
     }
     lv_obj_set_state(s_check, LV_STATE_CHECKED, s_cur.checked);
-    ui_show(s_strip, false);
     message("Chargement…");
 
     s_back = lv_screen_active();

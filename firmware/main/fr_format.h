@@ -18,7 +18,7 @@ void fr_format_date(char *out, size_t size, const struct tm *t);
 // "23:00" -> "23 h", "07:30" -> "7 h 30"; anything else is copied as is.
 void fr_format_hour(char *out, size_t size, const char *hhmm);
 
-// "14 au 27 décembre", or "29 décembre au 11 janvier" across two months.
+// "14 au 27 déc.", or "29 déc. au 11 janv." across two months.
 void fr_format_range(char *out, size_t size, const char *from, const char *to);
 
 // Dates as the API sends them (YYYY-MM-DD), at noon local time (away from DST edges);

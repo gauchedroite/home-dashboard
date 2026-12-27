@@ -61,21 +61,21 @@ The ESP32-P4 has no radio: Wi-Fi goes through the ESP32-C6, which runs Espressif
 
 ### Horaire
 
-- Layout from the mockup: header (Retour, « 14 au 27 décembre », legend chips), weekday names, then 14 day cells, Sunday of this week to Saturday of next week (weeks start on Sunday, like the family's paper calendars). Each cell: day number, « Aujourd’hui » on today, shift chip (Jour / Nuit with hours, Vacances, Congé with « — »), school at the bottom (a coloured chip for Journée pédagogique and Congé scolaire, plain text for École and Fin de semaine). Past days are on `#ECE9E2`.
+- Layout from the mockup: header (Retour, « 14 au 27 déc. », legend chips), weekday names, then 14 day cells, Sunday of this week to Saturday of next week (weeks start on Sunday, like the family's paper calendars). Each cell: day number, « Aujourd’hui » on today, shift chip (Jour / Nuit with hours, Vacances; nothing on a day off), school at the bottom (a coloured chip for « Pédago. », plain text for École, nothing on weekends and holidays). Past days are on `#ECE9E2`.
 - Data: `GET /schedule?from=<Sunday>&days=14` ([main/schedule.c](main/schedule.c)), fetched by the API task right after each good `/dashboard` (the Sunday comes from the server's today), and once more when Horaire opens. Cached in `cache/schedule.json` like the dashboard; offline, the last one is shown under « Hors ligne · dernier horaire reçu ». A cached file from before weeks started on Sunday is ignored.
 - Left open for 5 minutes without a touch, it goes back to Accueil.
 
 ### Détails
 
-- Layout from the mockup: header (Retour, category name, meal chip, « Noté aujourd’hui » with the box, or « Noté sam. 19 déc. » on a past day), the API's sections as cards in two columns (scrolling if many), and « 7 derniers jours »: 7 tiles (✓ on teal, – on ground colour) and « 5 / 7 ».
+- Layout from the mockup: header (Retour, category name, meal chip, « Noté aujourd’hui » with the box, or « Noté sam. 19 déc. » on a past day), the API's sections as cards in two columns, each card under the shorter one (scrolling if many). The API's `last7` is not shown.
 - Sections ([main/category.c](main/category.c)): `text` is a paragraph; `items` show as chips when all are 24 characters or fewer (characters, not bytes), otherwise as a bulleted list. At most 8 sections of 12 items are kept.
 - Data: `GET /categories/{id}?date=<the day Accueil shows>`, fetched when Détails opens, from its own task (not the API task), so a slow server never holds up Accueil. Not cached: offline it says « Détails indisponibles : serveur injoignable ».
-- The box works like Accueil's (same queue, sent at once, works offline). A tick shows on the day's tile at once; 1.5 s after any change the details are fetched again, since the server counts a day as logged if the category was ticked at any meal.
+- The box works like Accueil's (same queue, sent at once, works offline).
 - Left open for 5 minutes without a touch, it goes back to Accueil.
 
 ### Historique
 
-- Layout from the mockup: header (Retour, « Historique », ‹ « 14 au 20 décembre » ›), then one table per meal: the meal's colour on the left, a row per category, a column per day (« Aujourd’hui » for today), ✓ in a 24 px teal circle or a grey –. › stops at the week ending today. Many categories scroll.
+- Layout from the mockup: header (Retour, « Historique », ‹ « 14 au 20 déc. » ›), then one table per meal: the meal's colour on the left, a row per category, a column per day (« Aujourd’hui » for today), ✓ in a 34 px teal circle or a grey –. › stops at the week ending today. Many categories scroll.
 - Data: `GET /history?to=<day>&days=7` ([main/history.c](main/history.c)), fetched when the screen opens or the week changes, from its own task. Rows: the categories each meal offers, then removed ones logged that week (at most 20 per meal). Boxes not yet sent show once the queue goes out (opening Historique sends it).
 - The week ending today is saved to `cache/history.json` and shown offline under « Hors ligne · dernier historique reçu »; older weeks need the server.
 - Left open for 5 minutes without a touch, it goes back to Accueil.
